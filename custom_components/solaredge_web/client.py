@@ -5,9 +5,10 @@ import logging
 import time
 from typing import Any
 
+import aiohttp
 from homeassistant.exceptions import ConfigEntryAuthFailed
 
-from .const import BASE_URL, COGNITO_CLIENT_ID, COGNITO_POOL_ID, COGNITO_URL
+from .const import BASE_URL, COGNITO_CLIENT_ID, COGNITO_POOL_ID, COGNITO_URL, PVOUTPUT_BULK_URL, PVOUTPUT_URL
 from .exceptions import SolarEdgeWebAuthException, SolarEdgeWebException
 from .srp import CognitoSRP
 
@@ -207,3 +208,41 @@ class SolarEdgeWebClient:
     async def async_get_site_details(self, site_id: str) -> dict:
         """Get site details (used for validation)."""
         return await self._async_get(f"dashboard/site-details/{site_id}/details")
+
+    async def async_post_pvoutput_bulk(self, system_id: str, api_key: str, entries: list[dict]) -> None:
+        """Bulk upload daily outputs to PVOutput (max 30 per call)."""
+        data_str = ";".join(
+            f"{e['date'].replace('-', '')}:{int(e['energy_wh'])}"
+            for e in entries
+        )
+        try:
+            async with self._session.post(
+                PVOUTPUT_BULK_URL,
+                data={"data": data_str, "sid": system_id, "c": "1"},
+                headers={"X-Pvoutput-Apikey": api_key, "X-Pvoutput-SystemId": system_id},
+                timeout=aiohttp.ClientTimeout(total=30),
+            ) as resp:
+                if resp.status not in (200, 201):
+                    body = await resp.text()
+                    raise SolarEdgeWebException(f"PVOutput bulk upload failed {resp.status}: {body}")
+        except aiohttp.ClientConnectionError as err:
+            raise SolarEdgeWebException(f"PVOutput unreachable: {err}") from err
+        except TimeoutError as err:
+            raise SolarEdgeWebException("PVOutput connection timed out") from err
+
+    async def async_post_pvoutput_day(self, system_id: str, api_key: str, date: str, energy_wh: float) -> None:
+        """Upload a single day output to PVOutput."""
+        try:
+            async with self._session.post(
+                PVOUTPUT_URL,
+                data={"d": date.replace("-", ""), "g": int(energy_wh), "sid": system_id},
+                headers={"X-Pvoutput-Apikey": api_key, "X-Pvoutput-SystemId": system_id},
+                timeout=aiohttp.ClientTimeout(total=30),
+            ) as resp:
+                if resp.status not in (200, 201):
+                    body = await resp.text()
+                    raise SolarEdgeWebException(f"PVOutput upload failed {resp.status}: {body}")
+        except aiohttp.ClientConnectionError as err:
+            raise SolarEdgeWebException(f"PVOutput unreachable: {err}") from err
+        except TimeoutError as err:
+            raise SolarEdgeWebException("PVOutput connection timed out") from err

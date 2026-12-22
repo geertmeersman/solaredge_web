@@ -6,7 +6,8 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow
+from homeassistant.config_entries import ConfigFlow, OptionsFlow, ConfigEntry
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -16,7 +17,14 @@ from homeassistant.helpers.selector import (
 )
 
 from .client import SolarEdgeWebClient
-from .const import CONF_PASSWORD, CONF_SITE_ID, CONF_USERNAME, DOMAIN
+from .const import (
+    CONF_PASSWORD,
+    CONF_PVOUTPUT_API_KEY,
+    CONF_PVOUTPUT_SYSTEM_ID,
+    CONF_SITE_ID,
+    CONF_USERNAME,
+    DOMAIN,
+)
 from .exceptions import SolarEdgeWebAuthException, SolarEdgeWebException
 
 _LOGGER = logging.getLogger(__name__)
@@ -52,14 +60,13 @@ class SolarEdgeWebConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(str(user_input[CONF_SITE_ID]))
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=site_name,
-                    data={
-                        CONF_USERNAME: user_input[CONF_USERNAME],
-                        CONF_PASSWORD: user_input[CONF_PASSWORD],
-                        CONF_SITE_ID: str(user_input[CONF_SITE_ID]),
-                    },
-                )
+                self._site_name = site_name
+                self._data = {
+                    CONF_USERNAME: user_input[CONF_USERNAME],
+                    CONF_PASSWORD: user_input[CONF_PASSWORD],
+                    CONF_SITE_ID: str(user_input[CONF_SITE_ID]),
+                }
+                return await self.async_step_pvoutput()
 
         return self.async_show_form(
             step_id="user",
@@ -75,4 +82,56 @@ class SolarEdgeWebConfigFlow(ConfigFlow, domain=DOMAIN):
                 ),
             }),
             errors=errors,
+        )
+
+    async def async_step_pvoutput(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Handle optional PVOutput configuration."""
+        if user_input is not None:
+            self._data[CONF_PVOUTPUT_API_KEY] = user_input.get(CONF_PVOUTPUT_API_KEY, "")
+            self._data[CONF_PVOUTPUT_SYSTEM_ID] = user_input.get(CONF_PVOUTPUT_SYSTEM_ID, "")
+            return self.async_create_entry(title=self._site_name, data=self._data)
+
+        return self.async_show_form(
+            step_id="pvoutput",
+            data_schema=vol.Schema({
+                vol.Optional(CONF_PVOUTPUT_API_KEY): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
+                vol.Optional(CONF_PVOUTPUT_SYSTEM_ID): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
+            }),
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Return the options flow."""
+        return SolarEdgeWebOptionsFlow(config_entry)
+
+
+class SolarEdgeWebOptionsFlow(OptionsFlow):
+    """Handle options flow for PVOutput settings."""
+
+    def __init__(self, config_entry: ConfigEntry) -> None:
+        """Initialize options flow."""
+        self._config_entry = config_entry
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Manage PVOutput options."""
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({
+                vol.Optional(
+                    CONF_PVOUTPUT_API_KEY,
+                    default=self._config_entry.data.get(CONF_PVOUTPUT_API_KEY, ""),
+                ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+                vol.Optional(
+                    CONF_PVOUTPUT_SYSTEM_ID,
+                    default=self._config_entry.data.get(CONF_PVOUTPUT_SYSTEM_ID, ""),
+                ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+            }),
         )

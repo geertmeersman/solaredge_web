@@ -12,6 +12,14 @@
         "data_description": {
           "site_id": "Found in the URL of your SolarEdge monitoring portal, e.g. monitoring.solaredge.com/one/site/937601"
         }
+      },
+      "pvoutput": {
+        "title": "PVOutput (optional)",
+        "description": "Optionally configure PVOutput to automatically upload your daily energy production.",
+        "data": {
+          "pvoutput_api_key": "PVOutput API Key",
+          "pvoutput_system_id": "PVOutput System ID"
+        }
       }
     },
     "error": {
@@ -20,6 +28,17 @@
     },
     "abort": {
       "already_configured": "This site is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PVOutput settings",
+        "data": {
+          "pvoutput_api_key": "PVOutput API Key",
+          "pvoutput_system_id": "PVOutput System ID"
+        }
+      }
     }
   },
   "entity": {
@@ -33,6 +52,9 @@
       "lifetime_co2_saved": { "name": "Lifetime CO2 Saved" },
       "lifetime_trees": { "name": "Lifetime Trees Planted" },
       "energy_history": { "name": "Energy History" }
+    },
+    "button": {
+      "pvoutput_upload": { "name": "Upload to PVOutput" }
     }
   }
 }

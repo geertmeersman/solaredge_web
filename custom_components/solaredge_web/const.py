@@ -6,7 +6,7 @@ from typing import Final
 
 from homeassistant.const import Platform
 
-PLATFORMS: Final = [Platform.SENSOR]
+PLATFORMS: Final = [Platform.SENSOR, Platform.BUTTON]
 
 BASE_URL = "https://monitoring.solaredge.com/services"
 COGNITO_URL = "https://cognito-idp.eu-central-1.amazonaws.com/"
@@ -25,6 +25,11 @@ STORAGE_KEY = "solaredge_web_{entry_id}"
 
 LIVE_SCAN_INTERVAL = 1
 DAILY_SCAN_INTERVAL = 15
+
+PVOUTPUT_URL = "https://pvoutput.org/service/r2/addoutput.jsp"
+PVOUTPUT_BULK_URL = "https://pvoutput.org/service/r2/addbatchoutput.jsp"
+CONF_PVOUTPUT_API_KEY = "pvoutput_api_key"
+CONF_PVOUTPUT_SYSTEM_ID = "pvoutput_system_id"
 
 manifestfile = Path(__file__).parent / "manifest.json"
 with open(manifestfile) as json_file:
