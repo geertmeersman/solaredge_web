@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.1.0](https://github.com/geertmeersman/solaredge_web/tree/v0.1.0) (2026-12-22)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.0.1...v0.1.0)
+
+**Merged pull requests:**
+
+- feat: add PVOutput auto-upload with daily sync, backfill and force button [\#5](https://github.com/geertmeersman/solaredge_web/pull/5) ([geertmeersman](https://github.com/geertmeersman))
+- feat: add daily history store, backfill 365 days on first run, energy\_history sensor [\#4](https://github.com/geertmeersman/solaredge_web/pull/4) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.0.1](https://github.com/geertmeersman/solaredge_web/tree/v0.0.1) (2026-12-22)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v1.0.0...v0.0.1)
