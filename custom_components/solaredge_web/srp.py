@@ -6,7 +6,6 @@ import hashlib
 import hmac
 import os
 import re
-import struct
 from datetime import datetime, timezone
 
 
@@ -38,11 +37,11 @@ def _hex_to_long(hex_str: str) -> int:
 
 
 def _long_to_hex(n: int) -> str:
-    return "%x" % n
+    return f"{n:x}"
 
 
 def _long_to_bytes(n: int) -> bytes:
-    hex_str = "%x" % n
+    hex_str = f"{n:x}"
     if len(hex_str) % 2:
         hex_str = "0" + hex_str
     return bytes.fromhex(hex_str)

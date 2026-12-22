@@ -1,12 +1,14 @@
 {
   "domain": "solaredge_web",
   "name": "SolarEdge Web",
-  "codeowners": [],
+  "categories": ["energy"],
+  "codeowners": ["@geertmeersman"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://monitoring.solaredge.com",
+  "documentation": "https://github.com/geertmeersman/solaredge_web",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/geertmeersman/solaredge_web/issues",
   "requirements": [],
   "version": "v1.0.0"
 }
