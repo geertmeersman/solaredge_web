@@ -42,6 +42,7 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
   - [Table of contents](#table-of-contents)
   - [Sensors](#sensors)
   - [Installation](#installation)
+    - [Using the Home Assistant Marketplace (recommended)](#using-the-home-assistant-marketplace-recommended)
     - [Manual](#manual)
   - [Contributions are welcome!](#contributions-are-welcome)
 
@@ -60,12 +61,24 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
 
 ## Installation
 
+### Using the [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/) (recommended)
+
+**Click on this button:**
+
+[![Open your Home Assistant instance and open the repository inside the Home Assistant Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=geertmeersman&repository=solaredge_web&category=integration)
+
+**or follow these steps:**
+
+1. Simply search for `SolarEdge Web` in the Home Assistant Marketplace and install it easily.
+2. Restart Home Assistant
+3. Go to **Settings > Devices & Services > Integrations** and add `SolarEdge Web`.
+4. Enter your SolarEdge monitoring portal email, password and site ID.
+
 ### Manual Installation
 
 1. Copy the `custom_components/solaredge_web` directory to `config/custom_components/solaredge_web` in your Home Assistant setup.
 2. Restart Home Assistant.
-3. Go to **Settings > Devices & Services > Integrations** and add `SolarEdge Web`.
-4. Enter your SolarEdge monitoring portal email, password and site ID.
+3. Follow steps 3 and 4 from the Marketplace installation.
 
 ---
 
