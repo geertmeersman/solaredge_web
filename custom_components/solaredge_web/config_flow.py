@@ -16,7 +16,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .client import SolarEdgeWebClient
-from .const import CONF_PASSWORD, CONF_SITE_ID, CONF_USERNAME, DOMAIN, NAME
+from .const import CONF_PASSWORD, CONF_SITE_ID, CONF_USERNAME, DOMAIN
 from .exceptions import SolarEdgeWebAuthException, SolarEdgeWebException
 
 _LOGGER = logging.getLogger(__name__)
