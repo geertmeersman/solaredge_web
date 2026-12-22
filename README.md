@@ -18,6 +18,8 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
 - 🌿 Lifetime CO2 saved (kg)
 - 🌳 Lifetime trees planted equivalent
 - 🔗 Connectivity status
+- 📈 Daily energy history (365 days, stored locally)
+- ☀️ PVOutput automatic daily upload (optional)
 
 ---
 
@@ -41,6 +43,7 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
   - [Features](#features)
   - [Table of contents](#table-of-contents)
   - [Sensors](#sensors)
+  - [PVOutput](#pvoutput)
   - [Installation](#installation)
     - [Using the Home Assistant Marketplace (recommended)](#using-the-home-assistant-marketplace-recommended)
     - [Manual](#manual)
@@ -58,6 +61,27 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
 | `lifetime_energy` | Total lifetime energy in Wh |
 | `lifetime_co2_saved` | Lifetime CO2 saved in kg |
 | `lifetime_trees` | Lifetime trees planted equivalent |
+| `energy_history` | Daily energy history (365 days) with full history as attributes |
+
+## PVOutput
+
+This integration can automatically upload your daily energy production to [PVOutput](https://pvoutput.org).
+
+### Setup
+
+1. Create a free account at https://pvoutput.org
+2. Go to **Settings** and note your **API Key** and **System ID**
+3. During the integration setup, enter these in the optional **PVOutput** step
+4. Or configure them later via **Settings > Devices & Services > SolarEdge Web > Configure**
+
+### Behaviour
+
+- **Automatic daily upload** — today's energy is uploaded automatically once per day
+- **Backfill on startup** — all missing days from the last 90 days are uploaded on startup (free account limit)
+- **Force upload button** — the `Upload to PVOutput` button triggers an immediate upload of all missing days
+- Uploads respect the PVOutput rate limit of **60 requests/hour** (62s delay between requests)
+
+> **Note:** Bulk upload requires a PVOutput donation account. This integration uses single-day uploads, compatible with free accounts.
 
 ## Installation
 
