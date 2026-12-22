@@ -141,7 +141,8 @@ class SolarEdgeWebClient:
             if resp.status == 401:
                 raise ConfigEntryAuthFailed("SolarEdge rejected the access token")
             if resp.status != 200:
-                raise SolarEdgeWebException(f"HTTP {resp.status} for {path}")
+                body = await resp.text()
+                raise SolarEdgeWebException(f"HTTP {resp.status} for {path}: {body}")
             return await resp.json(content_type=None)
 
     async def async_get_live_power(self, site_id: str) -> dict:
@@ -164,6 +165,19 @@ class SolarEdgeWebClient:
                 "chart-time-unit": "days",
                 "start-date": today,
                 "end-date": today,
+                "measurement-types": "production",
+                "isCniViewer": "true",
+            },
+        )
+
+    async def async_get_energy_range(self, site_id: str, start_date: str, end_date: str) -> dict:
+        """Get daily energy production for a date range."""
+        return await self._async_get(
+            f"dashboard/energy/sites/{site_id}",
+            params={
+                "chart-time-unit": "days",
+                "start-date": start_date,
+                "end-date": end_date,
                 "measurement-types": "production",
                 "isCniViewer": "true",
             },

@@ -32,10 +32,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await client.async_load_tokens()
 
     live_coordinator = SolarEdgeWebLiveCoordinator(hass, entry, client)
-    daily_coordinator = SolarEdgeWebDailyCoordinator(hass, entry, client)
-
-    await live_coordinator.async_config_entry_first_refresh()
-    await daily_coordinator.async_config_entry_first_refresh()
+    daily_coordinator = SolarEdgeWebDailyCoordinator(hass, entry, client, store)
 
     hass.data[DOMAIN][entry.entry_id] = {
         "live": live_coordinator,
@@ -43,7 +40,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "store": store,
     }
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Load stored data first so sensors have values immediately on startup
+    await daily_coordinator.async_load_stored_data()
+    await daily_coordinator.async_backfill_history()
+
+    if daily_coordinator.data:
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        hass.async_create_task(live_coordinator.async_config_entry_first_refresh())
+        hass.async_create_task(daily_coordinator.async_request_refresh())
+    else:
+        await live_coordinator.async_config_entry_first_refresh()
+        await daily_coordinator.async_config_entry_first_refresh()
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
     return True
 
 
@@ -52,3 +61,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         hass.data[DOMAIN].pop(entry.entry_id)
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove a config entry and clean up stored data."""
+    store = SolarEdgeWebStore(hass, entry.entry_id)
+    await store.async_remove()
