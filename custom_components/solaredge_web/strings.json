@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SolarEdge Web",
+        "description": "Login with your SolarEdge monitoring portal credentials.",
+        "data": {
+          "username": "Email",
+          "password": "Password",
+          "site_id": "Site ID"
+        },
+        "data_description": {
+          "site_id": "Found in the URL of your SolarEdge monitoring portal, e.g. monitoring.solaredge.com/one/site/937601"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid email or password.",
+      "cannot_connect": "Cannot connect to SolarEdge."
+    },
+    "abort": {
+      "already_configured": "This site is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_power": { "name": "Current Power" },
+      "max_ac_power": { "name": "Max AC Power" },
+      "connectivity": { "name": "Connectivity" },
+      "energy_today": { "name": "Energy Today" },
+      "energy_this_year": { "name": "Energy This Year" },
+      "lifetime_energy": { "name": "Lifetime Energy" },
+      "lifetime_co2_saved": { "name": "Lifetime CO2 Saved" },
+      "lifetime_trees": { "name": "Lifetime Trees Planted" }
+    }
+  }
+}

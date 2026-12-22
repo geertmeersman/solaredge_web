@@ -1,0 +1,12 @@
+{
+  "domain": "solaredge_web",
+  "name": "SolarEdge Web",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://monitoring.solaredge.com",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "v1.0.0"
+}

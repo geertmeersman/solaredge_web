@@ -1,0 +1,82 @@
+<img src="https://github.com/geertmeersman/solaredge_web/raw/main/custom_components/solaredge_web/brand/icon.png"
+     alt="SolarEdge Web Logo"
+     align="right"
+     style="width: 200px; margin-right: 10px;" />
+
+# SolarEdge Web for Home Assistant
+
+A Home Assistant integration to monitor your **SolarEdge** solar installation via the SolarEdge monitoring portal.
+
+Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no API key required.
+
+## Features
+
+- ⚡ Current power production (W)
+- 📊 Energy today (Wh)
+- 📅 Energy this year (Wh)
+- 🔋 Lifetime energy (Wh)
+- 🌿 Lifetime CO2 saved (kg)
+- 🌳 Lifetime trees planted equivalent
+- 🔗 Connectivity status
+
+---
+
+[![Maintainer](https://img.shields.io/badge/maintainer-Geert%20Meersman-green?style=for-the-badge&logo=github)](https://github.com/geertmeersman)
+[![Buy me an Omer](https://img.shields.io/badge/Buy%20me%20an%20Omer-donate-yellow?style=for-the-badge&logo=buymeacoffee)](https://www.buymeacoffee.com/geertmeersman)
+
+[![MIT License](https://img.shields.io/github/license/geertmeersman/solaredge_web?style=flat-square)](https://github.com/geertmeersman/solaredge_web/blob/master/LICENSE)
+[![GitHub Issues](https://img.shields.io/github/issues/geertmeersman/solaredge_web)](https://github.com/geertmeersman/solaredge_web/issues)
+[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](https://github.com/geertmeersman/solaredge_web/pulls)
+
+[![Validation Status](https://github.com/geertmeersman/solaredge_web/actions/workflows/validate.yml/badge.svg)](https://github.com/geertmeersman/solaredge_web/actions/workflows/validate.yml)
+[![Python](https://img.shields.io/badge/Python-FFD43B?logo=python)](https://github.com/geertmeersman/solaredge_web/search?l=python)
+[![Latest Release](https://img.shields.io/github/v/release/geertmeersman/solaredge_web?logo=github)](https://github.com/geertmeersman/solaredge_web/releases)
+[![Last Commit](https://img.shields.io/github/last-commit/geertmeersman/solaredge_web)](https://github.com/geertmeersman/solaredge_web/commits)
+
+---
+
+## Table of contents
+
+- [SolarEdge Web for Home Assistant](#solaredge-web-for-home-assistant)
+  - [Features](#features)
+  - [Table of contents](#table-of-contents)
+  - [Sensors](#sensors)
+  - [Installation](#installation)
+    - [Manual](#manual)
+  - [Contributions are welcome!](#contributions-are-welcome)
+
+## Sensors
+
+| Sensor | Description |
+|--------|-------------|
+| `current_power` | Current power production in W |
+| `max_ac_power` | Max AC power in W |
+| `connectivity` | Site connectivity status |
+| `energy_today` | Energy produced today in Wh |
+| `energy_this_year` | Energy produced this year in Wh |
+| `lifetime_energy` | Total lifetime energy in Wh |
+| `lifetime_co2_saved` | Lifetime CO2 saved in kg |
+| `lifetime_trees` | Lifetime trees planted equivalent |
+
+## Installation
+
+### Manual Installation
+
+1. Copy the `custom_components/solaredge_web` directory to `config/custom_components/solaredge_web` in your Home Assistant setup.
+2. Restart Home Assistant.
+3. Go to **Settings > Devices & Services > Integrations** and add `SolarEdge Web`.
+4. Enter your SolarEdge monitoring portal email, password and site ID.
+
+---
+
+## Contributions
+
+Contributions are welcome! Please read the [Contribution Guidelines](CONTRIBUTING.md) before submitting a PR.
+
+---
+
+## Code Origin
+
+This integration was developed by analyzing network requests made by the SolarEdge monitoring website. The goal is to monitor your solar installation directly in Home Assistant without needing an API key.
+
+🚨 **Disclaimer:** This project is not affiliated with SolarEdge.
