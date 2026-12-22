@@ -20,6 +20,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import CONF_SITE_ID, DOMAIN
 from .coordinator import SolarEdgeWebDailyCoordinator, SolarEdgeWebLiveCoordinator
 from .entity import SolarEdgeWebEntity
+from .store import SolarEdgeWebStore
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -137,13 +138,16 @@ async def async_setup_entry(
     site_id = str(entry.data[CONF_SITE_ID])
     live_coordinator: SolarEdgeWebLiveCoordinator = hass.data[DOMAIN][entry.entry_id]["live"]
     daily_coordinator: SolarEdgeWebDailyCoordinator = hass.data[DOMAIN][entry.entry_id]["daily"]
+    store: SolarEdgeWebStore = hass.data[DOMAIN][entry.entry_id]["store"]
 
-    entities = [
+    entities: list[SensorEntity] = [
         SolarEdgeWebSensor(live_coordinator, desc, site_id)
         for desc in LIVE_SENSORS
     ] + [
         SolarEdgeWebSensor(daily_coordinator, desc, site_id)
         for desc in DAILY_SENSORS
+    ] + [
+        SolarEdgeWebHistorySensor(daily_coordinator, store, site_id),
     ]
     async_add_entities(entities)
 
@@ -168,3 +172,38 @@ class SolarEdgeWebSensor(SolarEdgeWebEntity, SensorEntity):
         if self.entity_description.attributes_fn:
             return self.entity_description.attributes_fn(self.item) or {}
         return {}
+
+
+class SolarEdgeWebHistorySensor(SolarEdgeWebEntity, SensorEntity):
+    """Sensor exposing daily energy history from the store."""
+
+    def __init__(self, coordinator: SolarEdgeWebDailyCoordinator, store: SolarEdgeWebStore, site_id: str) -> None:
+        """Initialize the history sensor."""
+        description = SolarEdgeWebSensorDescription(
+            key="energy_history",
+            translation_key="energy_history",
+            name="Energy History",
+            icon="mdi:history",
+            native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+            device_class=SensorDeviceClass.ENERGY,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            value_fn=lambda d: d.get("energy_today"),
+            coordinator_key="daily",
+        )
+        super().__init__(coordinator, description, site_id)
+        self._store = store
+
+    @property
+    def native_value(self) -> Any:
+        """Return today's energy as state."""
+        return self.item.get("energy_today")
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Return full daily history as attributes."""
+        history = self._store.get_history()
+        return {
+            "history": dict(sorted(history.items(), reverse=True)),
+            "days_recorded": len(history),
+            "last_synced": self.last_synced,
+        }

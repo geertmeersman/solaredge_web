@@ -31,7 +31,8 @@
       "energy_this_year": { "name": "Energy This Year" },
       "lifetime_energy": { "name": "Lifetime Energy" },
       "lifetime_co2_saved": { "name": "Lifetime CO2 Saved" },
-      "lifetime_trees": { "name": "Lifetime Trees Planted" }
+      "lifetime_trees": { "name": "Lifetime Trees Planted" },
+      "energy_history": { "name": "Energy History" }
     }
   }
 }

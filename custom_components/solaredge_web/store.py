@@ -11,9 +11,11 @@ from .const import STORAGE_KEY, STORAGE_VERSION
 
 _LOGGER = logging.getLogger(__name__)
 
+HISTORY_MAX_DAYS = 365
+
 
 class SolarEdgeWebStore:
-    """Persist tokens across HA restarts."""
+    """Persist tokens and daily history across HA restarts."""
 
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         """Initialize store."""
@@ -36,6 +38,29 @@ class SolarEdgeWebStore:
     async def async_update_tokens(self, tokens: dict[str, Any]) -> None:
         """Update stored tokens."""
         self._data["tokens"] = tokens
+        await self.async_save()
+
+    def get_history(self) -> dict[str, Any]:
+        """Return stored daily history."""
+        return self._data.get("history", {})
+
+    def get_daily_data(self) -> dict[str, Any] | None:
+        """Return last stored daily coordinator data."""
+        return self._data.get("daily_data")
+
+    async def async_update_history(self, date: str, values: dict[str, Any]) -> None:
+        """Update history for a given date and prune old entries."""
+        history = self._data.setdefault("history", {})
+        history[date] = values
+        # Prune to max days, keep most recent
+        if len(history) > HISTORY_MAX_DAYS:
+            for old_date in sorted(history.keys())[:-HISTORY_MAX_DAYS]:
+                del history[old_date]
+        await self.async_save()
+
+    async def async_update_daily_data(self, data: dict[str, Any]) -> None:
+        """Persist the latest daily coordinator data."""
+        self._data["daily_data"] = data
         await self.async_save()
 
     async def async_remove(self) -> None:
