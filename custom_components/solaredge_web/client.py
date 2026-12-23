@@ -227,7 +227,7 @@ class SolarEdgeWebClient:
                     raise SolarEdgeWebException(f"PVOutput getoutput failed {resp.status}: {body}")
                 text = await resp.text()
                 result = {}
-                for line in text.strip().splitlines():
+                for line in text.strip().replace(";", "\n").splitlines():
                     parts = line.split(",")
                     if len(parts) >= 2:
                         try:
