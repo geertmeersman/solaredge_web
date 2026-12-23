@@ -20,7 +20,7 @@ from .store import SolarEdgeWebStore
 _LOGGER = logging.getLogger(__name__)
 
 HISTORY_BACKFILL_DAYS = 365
-PVOUTPUT_MAX_BACKFILL_DAYS = 90
+PVOUTPUT_MAX_BACKFILL_DAYS = 60
 
 
 class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
