@@ -126,23 +126,40 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         _LOGGER.debug("Backfill complete, %d days stored", len(all_entries))
 
     async def async_pvoutput_upload_missing(self) -> None:
-        """Upload all missing days to PVOutput one by one (free account compatible)."""
+        """Compare local history with PVOutput and upload missing/different days."""
         if not self.pvoutput_enabled:
             return
         api_key, system_id = self._get_pvoutput_credentials()
-        uploaded = self._store.get_pvoutput_uploaded()
         history = self._store.get_history()
         cutoff = (dt_util.now().date() - timedelta(days=PVOUTPUT_MAX_BACKFILL_DAYS)).strftime("%Y-%m-%d")
-        missing = sorted([
+        date_to = dt_util.now().strftime("%Y-%m-%d")
+
+        # Fetch what PVOutput already has
+        try:
+            pv_history = await self.client.async_get_pvoutput_history(system_id, api_key, cutoff, date_to)
+            _LOGGER.debug("PVOutput: fetched %d existing days", len(pv_history))
+        except SolarEdgeWebException as err:
+            if "timed out" in str(err) or "unreachable" in str(err):
+                _LOGGER.debug("PVOutput unavailable, will retry later: %s", err)
+            else:
+                _LOGGER.warning("PVOutput fetch history failed: %s", err)
+            return
+
+        # Find days that are missing or have a different value
+        to_upload = sorted([
             {"date": date, "energy_wh": values["energy_wh"]}
             for date, values in history.items()
-            if date not in uploaded and values.get("energy_wh") is not None and date >= cutoff
+            if values.get("energy_wh") is not None
+            and date >= cutoff
+            and date < date_to  # skip today, handled by async_pvoutput_upload_today
+            and pv_history.get(date) != int(values["energy_wh"])
         ], key=lambda x: x["date"])
-        if not missing:
-            _LOGGER.debug("PVOutput: no missing days to upload")
+
+        if not to_upload:
+            _LOGGER.debug("PVOutput: all days are in sync")
             return
-        _LOGGER.debug("PVOutput: uploading %d missing days", len(missing))
-        for entry in missing:
+        _LOGGER.info("PVOutput: uploading %d missing/different days", len(to_upload))
+        for entry in to_upload:
             try:
                 await self.client.async_post_pvoutput_day(system_id, api_key, entry["date"], entry["energy_wh"])
                 await self._store.async_mark_pvoutput_uploaded(entry["date"])
