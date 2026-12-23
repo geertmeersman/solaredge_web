@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.1.1](https://github.com/geertmeersman/solaredge_web/tree/v0.1.1) (2026-12-23)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.0...v0.1.1)
+
+**Merged pull requests:**
+
+- fix: reload integration on options update so PVOutput button becomes available immediately [\#6](https://github.com/geertmeersman/solaredge_web/pull/6) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.1.0](https://github.com/geertmeersman/solaredge_web/tree/v0.1.0) (2026-12-22)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.0.1...v0.1.0)
