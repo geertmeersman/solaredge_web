@@ -146,14 +146,21 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
 
         # Find days that are missing or have a different value
-        to_upload = sorted([
-            {"date": date, "energy_wh": values["energy_wh"]}
-            for date, values in history.items()
-            if values.get("energy_wh") is not None
-            and date >= cutoff
-            and date < date_to  # skip today, handled by async_pvoutput_upload_today
-            and pv_history.get(date) != int(values["energy_wh"])
-        ], key=lambda x: x["date"])
+        to_upload = []
+        for date, values in history.items():
+            if values.get("energy_wh") is None or date < cutoff or date >= date_to:
+                continue
+            local_wh = int(values["energy_wh"])
+            pv_wh = pv_history.get(date)
+            if pv_wh is None:
+                _LOGGER.debug("PVOutput: %s missing (local=%s Wh)", date, local_wh)
+                to_upload.append({"date": date, "energy_wh": values["energy_wh"]})
+            elif pv_wh != local_wh:
+                _LOGGER.debug("PVOutput: %s differs (local=%s Wh, pvoutput=%s Wh)", date, local_wh, pv_wh)
+                to_upload.append({"date": date, "energy_wh": values["energy_wh"]})
+            else:
+                _LOGGER.debug("PVOutput: %s already in sync (%s Wh)", date, local_wh)
+        to_upload = sorted(to_upload, key=lambda x: x["date"])
 
         if not to_upload:
             _LOGGER.debug("PVOutput: all days are in sync")
@@ -163,7 +170,7 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             try:
                 await self.client.async_post_pvoutput_day(system_id, api_key, entry["date"], entry["energy_wh"])
                 await self._store.async_mark_pvoutput_uploaded(entry["date"])
-                _LOGGER.debug("PVOutput: uploaded %s = %s Wh", entry["date"], entry["energy_wh"])
+                _LOGGER.info("PVOutput: uploaded %s = %s Wh", entry["date"], entry["energy_wh"])
                 await sleep(62)  # stay under 60 requests/hour
             except SolarEdgeWebException as err:
                 if "timed out" in str(err) or "unreachable" in str(err):
