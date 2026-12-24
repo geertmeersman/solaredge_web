@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.1.3](https://github.com/geertmeersman/solaredge_web/tree/v0.1.3) (2026-12-24)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.2...v0.1.3)
+
+**Merged pull requests:**
+
+- fix: PVOutput auto-retry missing uploads every 15 min + stars badge [\#8](https://github.com/geertmeersman/solaredge_web/pull/8) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.1.2](https://github.com/geertmeersman/solaredge_web/tree/v0.1.2) (2026-12-24)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.1...v0.1.2)
