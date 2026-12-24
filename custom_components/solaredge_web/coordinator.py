@@ -156,8 +156,12 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 break
             except SolarEdgeWebException as err:
                 if "timed out" in str(err) or "unreachable" in str(err):
-                    _LOGGER.debug("PVOutput unavailable for %s, will retry later: %s", entry["date"], err)
-                    return
+                    if attempt < 2:
+                        _LOGGER.debug("PVOutput unavailable for %s, retrying in 5 min (attempt %d/3): %s", entry["date"], attempt + 1, err)
+                        await sleep(300)
+                    else:
+                        _LOGGER.debug("PVOutput unavailable for %s, giving up for now: %s", entry["date"], err)
+                        return
                 else:
                     _LOGGER.warning("PVOutput upload failed for %s: %s", entry["date"], err)
                     return
@@ -226,9 +230,5 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.pvoutput_enabled and today != self._last_pvoutput_date:
             await self.async_pvoutput_upload_today()
             self._last_pvoutput_date = today
-
-        # Upload missing days on every coordinator update
-        if self.pvoutput_enabled:
-            self.hass.async_create_task(self.async_pvoutput_upload_missing())
 
         return data
