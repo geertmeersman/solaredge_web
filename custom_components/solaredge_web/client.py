@@ -209,39 +209,6 @@ class SolarEdgeWebClient:
         """Get site details (used for validation)."""
         return await self._async_get(f"dashboard/site-details/{site_id}/details")
 
-    async def async_get_pvoutput_history(self, system_id: str, api_key: str, date_from: str, date_to: str) -> dict[str, int]:
-        """Fetch daily output history from PVOutput, returns {date: energy_wh}."""
-        url = "https://pvoutput.org/service/r2/getoutput.jsp"
-        params = {"df": date_from.replace("-", ""), "dt": date_to.replace("-", ""), "limit": "60"}
-        try:
-            async with self._session.get(
-                url,
-                params=params,
-                headers={"X-Pvoutput-Apikey": api_key, "X-Pvoutput-SystemId": system_id},
-                timeout=aiohttp.ClientTimeout(total=30),
-            ) as resp:
-                if resp.status == 400:
-                    return {}
-                if resp.status not in (200, 201):
-                    body = await resp.text()
-                    raise SolarEdgeWebException(f"PVOutput getoutput failed {resp.status}: {body}")
-                text = await resp.text()
-                result = {}
-                for line in text.strip().replace(";", "\n").splitlines():
-                    parts = line.split(",")
-                    if len(parts) >= 2:
-                        try:
-                            d = parts[0]  # YYYYMMDD
-                            date_iso = f"{d[:4]}-{d[4:6]}-{d[6:8]}"
-                            result[date_iso] = int(parts[1])
-                        except (ValueError, IndexError):
-                            continue
-                return result
-        except aiohttp.ClientConnectionError as err:
-            raise SolarEdgeWebException(f"PVOutput unreachable: {err}") from err
-        except TimeoutError as err:
-            raise SolarEdgeWebException("PVOutput connection timed out") from err
-
     async def async_post_pvoutput_bulk(self, system_id: str, api_key: str, entries: list[dict]) -> None:
         """Bulk upload daily outputs to PVOutput (max 30 per call)."""
         data_str = ";".join(
