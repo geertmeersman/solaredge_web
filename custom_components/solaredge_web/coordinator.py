@@ -157,7 +157,7 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     _LOGGER.debug("PVOutput unavailable for %s, will retry later: %s", entry["date"], err)
                 else:
                     _LOGGER.warning("PVOutput upload failed for %s: %s", entry["date"], err)
-                break
+                return
 
     async def async_pvoutput_upload_today(self) -> None:
         """Upload today's energy to PVOutput."""
@@ -223,5 +223,9 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.pvoutput_enabled and today != self._last_pvoutput_date:
             await self.async_pvoutput_upload_today()
             self._last_pvoutput_date = today
+
+        # Upload missing days on every coordinator update
+        if self.pvoutput_enabled:
+            self.hass.async_create_task(self.async_pvoutput_upload_missing())
 
         return data
