@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.1.2](https://github.com/geertmeersman/solaredge_web/tree/v0.1.2) (2026-12-24)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.1...v0.1.2)
+
+**Merged pull requests:**
+
+- fix: PVOutput sync improvements - options reload, backfill window & upload tracking [\#7](https://github.com/geertmeersman/solaredge_web/pull/7) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.1.1](https://github.com/geertmeersman/solaredge_web/tree/v0.1.1) (2026-12-23)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.0...v0.1.1)
