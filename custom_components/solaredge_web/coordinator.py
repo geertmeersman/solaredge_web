@@ -158,18 +158,6 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 else:
                     _LOGGER.warning("PVOutput upload failed for %s: %s", entry["date"], err)
                 break
-        for entry in to_upload:
-            try:
-                await self.client.async_post_pvoutput_day(system_id, api_key, entry["date"], entry["energy_wh"])
-                await self._store.async_mark_pvoutput_uploaded(entry["date"])
-                _LOGGER.info("PVOutput: uploaded %s = %s Wh", entry["date"], entry["energy_wh"])
-                await sleep(62)  # stay under 60 requests/hour
-            except SolarEdgeWebException as err:
-                if "timed out" in str(err) or "unreachable" in str(err):
-                    _LOGGER.debug("PVOutput unavailable for %s, will retry later: %s", entry["date"], err)
-                else:
-                    _LOGGER.warning("PVOutput upload failed for %s: %s", entry["date"], err)
-                break
 
     async def async_pvoutput_upload_today(self) -> None:
         """Upload today's energy to PVOutput."""
