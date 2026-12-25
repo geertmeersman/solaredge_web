@@ -48,15 +48,17 @@ class SolarEdgeWebStore:
         """Return last stored daily coordinator data."""
         return self._data.get("daily_data")
 
-    def get_pvoutput_uploaded(self) -> set[str]:
-        """Return set of dates already uploaded to PVOutput."""
-        return set(self._data.get("pvoutput_uploaded", []))
+    def get_pvoutput_uploaded(self) -> dict[str, int]:
+        """Return {date: Wh} as last uploaded to PVOutput."""
+        raw = self._data.get("pvoutput_uploaded")
+        # Older versions stored a plain list of dates; ignore that format.
+        return raw if isinstance(raw, dict) else {}
 
-    async def async_mark_pvoutput_uploaded(self, date: str) -> None:
-        """Mark a date as uploaded to PVOutput."""
-        uploaded = self._data.setdefault("pvoutput_uploaded", [])
-        if date not in uploaded:
-            uploaded.append(date)
+    async def async_mark_pvoutput_uploaded(self, date: str, energy_wh: int) -> None:
+        """Remember the value uploaded to PVOutput for a date."""
+        uploaded = self.get_pvoutput_uploaded()
+        uploaded[date] = energy_wh
+        self._data["pvoutput_uploaded"] = uploaded
         await self.async_save()
 
     async def async_update_history(self, date: str, values: dict[str, Any]) -> None:
