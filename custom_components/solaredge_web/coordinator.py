@@ -1,7 +1,7 @@
 """Coordinators for SolarEdge Web."""
 from __future__ import annotations
 
-from asyncio import sleep
+from asyncio import Lock, sleep
 from datetime import timedelta
 import logging
 from typing import Any
@@ -75,7 +75,7 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.site_id = str(entry.data[CONF_SITE_ID])
         self._store = store
         self._entry = entry
-        self._last_pvoutput_date: str | None = None
+        self._pvoutput_lock = Lock()
 
     @property
     def pvoutput_enabled(self) -> bool:
@@ -125,58 +125,50 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 await self._store.async_update_history(date, {"energy_wh": value})
         _LOGGER.debug("Backfill complete, %d days stored", len(all_entries))
 
-    async def async_pvoutput_upload_missing(self) -> None:
-        """Upload all missing days to PVOutput based on local store tracking."""
-        if not self.pvoutput_enabled:
+    async def _async_pvoutput_sync_today(self, day: str, energy_wh: float) -> None:
+        """Push today's total whenever it differs from what PVOutput last got."""
+        value = int(energy_wh)
+        if self._store.get_pvoutput_uploaded().get(day) == value:
             return
         api_key, system_id = self._get_pvoutput_credentials()
-        uploaded = self._store.get_pvoutput_uploaded()
-        history = self._store.get_history()
-        cutoff = (dt_util.now().date() - timedelta(days=PVOUTPUT_MAX_BACKFILL_DAYS)).strftime("%Y-%m-%d")
-        today = dt_util.now().strftime("%Y-%m-%d")
-        missing = sorted([
-            {"date": date, "energy_wh": values["energy_wh"]}
-            for date, values in history.items()
-            if date not in uploaded
-            and values.get("energy_wh") is not None
-            and date >= cutoff
-            and date < today
-        ], key=lambda x: x["date"])
-        if not missing:
-            _LOGGER.debug("PVOutput: no missing days to upload")
+        try:
+            await self.client.async_post_pvoutput_day(system_id, api_key, day, value)
+        except SolarEdgeWebException as err:
+            _LOGGER.debug("PVOutput today upload failed, retry next poll: %s", err)
             return
-        _LOGGER.info("PVOutput: uploading %d missing days", len(missing))
-        for entry in missing:
-            try:
-                await self.client.async_post_pvoutput_day(system_id, api_key, entry["date"], entry["energy_wh"])
-                await self._store.async_mark_pvoutput_uploaded(entry["date"])
+        await self._store.async_mark_pvoutput_uploaded(day, value)
+        _LOGGER.info("PVOutput: uploaded today %s = %s Wh", day, value)
+
+    async def async_pvoutput_upload_missing(self) -> None:
+        """Upload past days whose stored value differs from what PVOutput has."""
+        if not self.pvoutput_enabled or self._pvoutput_lock.locked():
+            return
+        async with self._pvoutput_lock:
+            api_key, system_id = self._get_pvoutput_credentials()
+            uploaded = self._store.get_pvoutput_uploaded()
+            history = self._store.get_history()
+            cutoff = (dt_util.now().date() - timedelta(days=PVOUTPUT_MAX_BACKFILL_DAYS)).strftime("%Y-%m-%d")
+            today = dt_util.now().strftime("%Y-%m-%d")
+            missing = sorted([
+                {"date": date, "energy_wh": int(values["energy_wh"])}
+                for date, values in history.items()
+                if values.get("energy_wh") is not None
+                and cutoff <= date < today
+                and uploaded.get(date) != int(values["energy_wh"])
+            ], key=lambda x: x["date"])
+            if not missing:
+                _LOGGER.debug("PVOutput: no missing days to upload")
+                return
+            _LOGGER.info("PVOutput: uploading %d days", len(missing))
+            for entry in missing:
+                try:
+                    await self.client.async_post_pvoutput_day(system_id, api_key, entry["date"], entry["energy_wh"])
+                except SolarEdgeWebException as err:
+                    _LOGGER.debug("PVOutput upload failed for %s, retry later: %s", entry["date"], err)
+                    return
+                await self._store.async_mark_pvoutput_uploaded(entry["date"], entry["energy_wh"])
                 _LOGGER.info("PVOutput: uploaded %s = %s Wh", entry["date"], entry["energy_wh"])
                 await sleep(62)  # stay under 60 requests/hour
-            except SolarEdgeWebException as err:
-                if "timed out" in str(err) or "unreachable" in str(err):
-                    _LOGGER.debug("PVOutput unavailable for %s, will retry later: %s", entry["date"], err)
-                else:
-                    _LOGGER.warning("PVOutput upload failed for %s: %s", entry["date"], err)
-                return
-
-    async def async_pvoutput_upload_today(self) -> None:
-        """Upload today's energy to PVOutput."""
-        if not self.pvoutput_enabled or not self.data:
-            return
-        api_key, system_id = self._get_pvoutput_credentials()
-        today = dt_util.now().strftime("%Y-%m-%d")
-        energy_today = self.data.get("energy_today")
-        if energy_today is None:
-            return
-        try:
-            await self.client.async_post_pvoutput_day(system_id, api_key, today, energy_today)
-            await self._store.async_mark_pvoutput_uploaded(today)
-            _LOGGER.info("PVOutput: uploaded today %s = %s Wh", today, energy_today)
-        except SolarEdgeWebException as err:
-            if "timed out" in str(err) or "unreachable" in str(err):
-                _LOGGER.debug("PVOutput unavailable, will retry later: %s", err)
-            else:
-                _LOGGER.warning("PVOutput upload today failed: %s", err)
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch daily and lifetime data."""
@@ -192,6 +184,10 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise
         except SolarEdgeWebException as err:
             raise UpdateFailed(f"SolarEdge daily update failed: {err}") from err
+
+        # Debug: check which dates the API actually returned for "today".
+        _LOGGER.debug("energy raw for %s: %s", today,
+                      [m.get("measurementTime") for m in (energy.get("chart") or {}).get("measurements", [])])
 
         current_year = dt_util.now().year
         years = yearly.get("energyByYears", [])
@@ -218,13 +214,10 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "lifetime_energy_wh": lifetime_energy,
                 "co2_saved_kg": benefits.get("lifetimeCO2EmissionSaved"),
             })
+            if self.pvoutput_enabled:
+                await self._async_pvoutput_sync_today(today, energy_today)
 
-        # Auto-upload today to PVOutput once per day
-        if self.pvoutput_enabled and today != self._last_pvoutput_date:
-            await self.async_pvoutput_upload_today()
-            self._last_pvoutput_date = today
-
-        # Upload missing days on every coordinator update
+        # Upload missing past days on every coordinator update
         if self.pvoutput_enabled:
             self.hass.async_create_task(self.async_pvoutput_upload_missing())
 
