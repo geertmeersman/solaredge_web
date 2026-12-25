@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.2.0](https://github.com/geertmeersman/solaredge_web/tree/v0.2.0) (2026-12-25)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.4...v0.2.0)
+
+**Merged pull requests:**
+
+- feat: add comment to pvoutput upload [\#10](https://github.com/geertmeersman/solaredge_web/pull/10) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.1.4](https://github.com/geertmeersman/solaredge_web/tree/v0.1.4) (2026-12-25)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.3...v0.1.4)
