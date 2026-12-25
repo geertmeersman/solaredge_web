@@ -3,12 +3,20 @@ from __future__ import annotations
 
 import logging
 import time
+from datetime import datetime
 from typing import Any
 
 import aiohttp
 from homeassistant.exceptions import ConfigEntryAuthFailed
 
-from .const import BASE_URL, COGNITO_CLIENT_ID, COGNITO_POOL_ID, COGNITO_URL, PVOUTPUT_BULK_URL, PVOUTPUT_URL
+from .const import (
+    BASE_URL,
+    COGNITO_CLIENT_ID,
+    COGNITO_POOL_ID,
+    COGNITO_URL,
+    PVOUTPUT_BULK_URL,
+    PVOUTPUT_URL,
+)
 from .exceptions import SolarEdgeWebAuthException, SolarEdgeWebException
 from .srp import CognitoSRP
 
@@ -16,6 +24,19 @@ _LOGGER = logging.getLogger(__name__)
 
 TOKEN_EXPIRY_MARGIN = 300
 
+def _format_pvoutput_comment(dt: datetime | None = None) -> str:
+    """Format PVOutput comment like 'Updated 16:35 UTC+1:00' (max 30 chars)."""
+    local_dt = dt.astimezone() if dt is not None else datetime.now().astimezone()
+    offset = local_dt.utcoffset()
+    if offset is None:
+        tz_label = "UTC"
+    else:
+        total_minutes = int(offset.total_seconds() // 60)
+        sign = "+" if total_minutes >= 0 else "-"
+        abs_minutes = abs(total_minutes)
+        hours, minutes = divmod(abs_minutes, 60)
+        tz_label = f"UTC{sign}{hours}:{minutes:02d}"
+    return f"Updated {local_dt:%H:%M} {tz_label}"[:30]
 
 class SolarEdgeWebClient:
     """SolarEdge Web API client."""
@@ -128,6 +149,8 @@ class SolarEdgeWebClient:
         if self._access_token and time.time() < self._expires_at - TOKEN_EXPIRY_MARGIN:
             return self._access_token
         await self.async_refresh_token()
+        if not self._access_token:
+            raise SolarEdgeWebAuthException("Failed to obtain SolarEdge access token")
         return self._access_token
 
     async def _async_get(self, path: str, params: dict | None = None) -> Any:
@@ -209,16 +232,25 @@ class SolarEdgeWebClient:
         """Get site details (used for validation)."""
         return await self._async_get(f"dashboard/site-details/{site_id}/details")
 
-    async def async_post_pvoutput_bulk(self, system_id: str, api_key: str, entries: list[dict]) -> None:
+    async def async_post_pvoutput_bulk(
+        self,
+        system_id: str,
+        api_key: str,
+        entries: list[dict],
+        comment: str | None = None,
+    ) -> None:
         """Bulk upload daily outputs to PVOutput (max 30 per call)."""
         data_str = ";".join(
             f"{e['date'].replace('-', '')}:{int(e['energy_wh'])}"
             for e in entries
         )
+        payload: dict[str, str] = {"data": data_str, "sid": system_id, "c": "1"}
+        if comment:
+            _LOGGER.debug("PVOutput bulk API does not support per-entry comments; ignoring '%s'", comment)
         try:
             async with self._session.post(
                 PVOUTPUT_BULK_URL,
-                data={"data": data_str, "sid": system_id, "c": "1"},
+                data=payload,
                 headers={"X-Pvoutput-Apikey": api_key, "X-Pvoutput-SystemId": system_id},
                 timeout=aiohttp.ClientTimeout(total=30),
             ) as resp:
@@ -230,12 +262,28 @@ class SolarEdgeWebClient:
         except TimeoutError as err:
             raise SolarEdgeWebException("PVOutput connection timed out") from err
 
-    async def async_post_pvoutput_day(self, system_id: str, api_key: str, date: str, energy_wh: float) -> None:
+    async def async_post_pvoutput_day(
+        self,
+        system_id: str,
+        api_key: str,
+        date: str,
+        energy_wh: float,
+        comment: str | None = None,
+        auto_comment: bool = True,
+    ) -> None:
         """Upload a single day output to PVOutput."""
+        resolved_comment = comment if comment is not None else (_format_pvoutput_comment() if auto_comment else None)
+        payload: dict[str, str | int] = {
+            "d": date.replace("-", ""),
+            "g": int(energy_wh),
+            "sid": system_id,
+        }
+        if resolved_comment:
+            payload["cm"] = resolved_comment[:30]
         try:
             async with self._session.post(
                 PVOUTPUT_URL,
-                data={"d": date.replace("-", ""), "g": int(energy_wh), "sid": system_id},
+                data=payload,
                 headers={"X-Pvoutput-Apikey": api_key, "X-Pvoutput-SystemId": system_id},
                 timeout=aiohttp.ClientTimeout(total=30),
             ) as resp:
