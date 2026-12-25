@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.1.4](https://github.com/geertmeersman/solaredge_web/tree/v0.1.4) (2026-12-25)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.3...v0.1.4)
+
+**Merged pull requests:**
+
+- fix: daily upload improvement [\#9](https://github.com/geertmeersman/solaredge_web/pull/9) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.1.3](https://github.com/geertmeersman/solaredge_web/tree/v0.1.3) (2026-12-24)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.2...v0.1.3)
