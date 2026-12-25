@@ -33,6 +33,7 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
 [![Validation Status](https://github.com/geertmeersman/solaredge_web/actions/workflows/validate.yml/badge.svg)](https://github.com/geertmeersman/solaredge_web/actions/workflows/validate.yml)
 [![Python](https://img.shields.io/badge/Python-FFD43B?logo=python)](https://github.com/geertmeersman/solaredge_web/search?l=python)
 [![Latest Release](https://img.shields.io/github/v/release/geertmeersman/solaredge_web?logo=github)](https://github.com/geertmeersman/solaredge_web/releases)
+[![Downloads (latest release)](https://img.shields.io/github/downloads/geertmeersman/solaredge_web/latest/total)](https://github.com/geertmeersman/solaredge_web/releases/latest)
 [![Last Commit](https://img.shields.io/github/last-commit/geertmeersman/solaredge_web)](https://github.com/geertmeersman/solaredge_web/commits)
 
 ---
