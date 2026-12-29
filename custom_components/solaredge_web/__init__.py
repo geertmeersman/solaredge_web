@@ -43,7 +43,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Load stored data first so sensors have values immediately on startup
     await daily_coordinator.async_load_stored_data()
     await daily_coordinator.async_backfill_history()
-    hass.async_create_task(daily_coordinator.async_pvoutput_upload_missing())
+    entry.async_create_background_task(
+        hass,
+        daily_coordinator.async_pvoutput_upload_missing(),
+        name=f"{DOMAIN}_pvoutput_upload",
+    )
 
     if daily_coordinator.data:
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

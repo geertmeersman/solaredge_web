@@ -98,7 +98,7 @@ class SolarEdgeWebConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="pvoutput",
             data_schema=vol.Schema({
                 vol.Optional(CONF_PVOUTPUT_API_KEY): TextSelector(
-                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
                 ),
                 vol.Optional(CONF_PVOUTPUT_SYSTEM_ID): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.TEXT)
@@ -183,16 +183,27 @@ class SolarEdgeWebOptionsFlow(OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
+        api_key_default = (
+            self._config_entry.options[CONF_PVOUTPUT_API_KEY]
+            if CONF_PVOUTPUT_API_KEY in self._config_entry.options
+            else self._config_entry.data.get(CONF_PVOUTPUT_API_KEY, "")
+        )
+        system_id_default = (
+            self._config_entry.options[CONF_PVOUTPUT_SYSTEM_ID]
+            if CONF_PVOUTPUT_SYSTEM_ID in self._config_entry.options
+            else self._config_entry.data.get(CONF_PVOUTPUT_SYSTEM_ID, "")
+        )
+
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema({
                 vol.Optional(
                     CONF_PVOUTPUT_API_KEY,
-                    default=self._config_entry.data.get(CONF_PVOUTPUT_API_KEY, ""),
-                ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+                    default=api_key_default,
+                ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
                 vol.Optional(
                     CONF_PVOUTPUT_SYSTEM_ID,
-                    default=self._config_entry.data.get(CONF_PVOUTPUT_SYSTEM_ID, ""),
+                    default=system_id_default,
                 ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
             }),
         )

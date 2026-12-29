@@ -79,18 +79,25 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._entry = entry
         self._pvoutput_lock = Lock()
 
+    def _get_pvoutput_credentials(self) -> tuple[str, str]:
+        """Return current API key and system ID, preferring options over data."""
+        api_key = (
+            self._entry.options[CONF_PVOUTPUT_API_KEY]
+            if CONF_PVOUTPUT_API_KEY in self._entry.options
+            else self._entry.data.get(CONF_PVOUTPUT_API_KEY, "")
+        )
+        system_id = (
+            self._entry.options[CONF_PVOUTPUT_SYSTEM_ID]
+            if CONF_PVOUTPUT_SYSTEM_ID in self._entry.options
+            else self._entry.data.get(CONF_PVOUTPUT_SYSTEM_ID, "")
+        )
+        return api_key, system_id
+
     @property
     def pvoutput_enabled(self) -> bool:
         """Return True if PVOutput is configured."""
-        api_key = self._entry.data.get(CONF_PVOUTPUT_API_KEY) or self._entry.options.get(CONF_PVOUTPUT_API_KEY, "")
-        system_id = self._entry.data.get(CONF_PVOUTPUT_SYSTEM_ID) or self._entry.options.get(CONF_PVOUTPUT_SYSTEM_ID, "")
+        api_key, system_id = self._get_pvoutput_credentials()
         return bool(api_key and system_id)
-
-    def _get_pvoutput_credentials(self) -> tuple[str, str]:
-        """Return current API key and system ID from data or options."""
-        api_key = self._entry.data.get(CONF_PVOUTPUT_API_KEY) or self._entry.options.get(CONF_PVOUTPUT_API_KEY, "")
-        system_id = self._entry.data.get(CONF_PVOUTPUT_SYSTEM_ID) or self._entry.options.get(CONF_PVOUTPUT_SYSTEM_ID, "")
-        return api_key, system_id
 
     async def async_load_stored_data(self) -> None:
         """Load persisted daily data from store into self.data on startup."""
@@ -142,6 +149,27 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         await self._store.async_mark_pvoutput_uploaded(day, value)
         _LOGGER.info("PVOutput: uploaded today %s = %s Wh", day, value)
+
+    async def async_pvoutput_upload_today(self) -> None:
+        """Force upload today's energy production to PVOutput."""
+        if not self.pvoutput_enabled:
+            return
+        today = dt_util.now().strftime("%Y-%m-%d")
+        energy_today = (self.data or {}).get("energy_today")
+        if energy_today is None:
+            energy_today = self._store.get_history().get(today, {}).get("energy_wh")
+        if energy_today is None:
+            _LOGGER.debug("PVOutput: no energy data available for today (%s)", today)
+            return
+        value = int(energy_today)
+        api_key, system_id = self._get_pvoutput_credentials()
+        try:
+            await self.client.async_post_pvoutput_day(system_id, api_key, today, value)
+        except SolarEdgeWebException as err:
+            _LOGGER.warning("PVOutput force upload for today failed: %s", err)
+            return
+        await self._store.async_mark_pvoutput_uploaded(today, value)
+        _LOGGER.info("PVOutput: force uploaded today %s = %s Wh", today, value)
 
     async def async_pvoutput_upload_missing(self) -> None:
         """Upload past days whose stored value differs from what PVOutput has."""
@@ -223,8 +251,12 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if self.pvoutput_enabled:
                 await self._async_pvoutput_sync_today(today, energy_today)
 
-        # Upload missing past days on every coordinator update
+        # Upload missing past days in the background on every coordinator update
         if self.pvoutput_enabled:
-            self.hass.async_create_task(self.async_pvoutput_upload_missing())
+            self._entry.async_create_background_task(
+                self.hass,
+                self.async_pvoutput_upload_missing(),
+                name=f"{DOMAIN}_pvoutput_upload",
+            )
 
         return data
