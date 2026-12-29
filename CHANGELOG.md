@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.2.2](https://github.com/geertmeersman/solaredge_web/tree/v0.2.2) (2026-12-29)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.1...v0.2.2)
+
+**Merged pull requests:**
+
+- fix: Add reauth flow, fix PVOutput upload & options, add translations [\#12](https://github.com/geertmeersman/solaredge_web/pull/12) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.2.1](https://github.com/geertmeersman/solaredge_web/tree/v0.2.1) (2026-12-29)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.0...v0.2.1)
