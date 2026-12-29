@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.2.4](https://github.com/geertmeersman/solaredge_web/tree/v0.2.4) (2026-12-29)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.3...v0.2.4)
+
+**Merged pull requests:**
+
+- fix: fix corrupted escape sequences in srp.py \(TIMESTAMP regex and HKDF\) [\#14](https://github.com/geertmeersman/solaredge_web/pull/14) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.2.3](https://github.com/geertmeersman/solaredge_web/tree/v0.2.3) (2026-12-29)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.2...v0.2.3)
