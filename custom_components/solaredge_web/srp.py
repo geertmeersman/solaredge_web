@@ -2,7 +2,7 @@
 
 Adapted from pycognito's ``aws_srp.py`` (https://github.com/capless/pycognito).
 
-Copyright (c) 2017–present capless / pycognito contributors.
+Copyright (c) 2017-present capless / pycognito contributors.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -23,7 +23,6 @@ import hmac
 import os
 import re
 from datetime import datetime, timezone
-
 
 # Cognito SRP constants
 N_HEX = (
@@ -82,7 +81,7 @@ def _hex_hash(hex_str: str) -> str:
 
 def _compute_hkdf(ikm: bytes, salt: bytes) -> bytes:
     prk = hmac.new(salt, ikm, hashlib.sha256).digest()
-    info_bits_update = INFO_BITS + b""
+    info_bits_update = INFO_BITS + b"\x01"
     hmac_hash = hmac.new(prk, info_bits_update, hashlib.sha256).digest()
     return hmac_hash[:16]
 
@@ -120,7 +119,7 @@ class CognitoSRP:
 
         timestamp = re.sub(
             r" 0(\d) ",
-            r"  ",
+            r" \1 ",
             datetime.now(timezone.utc).strftime("%a %b %d %H:%M:%S UTC %Y"),
         )
 
