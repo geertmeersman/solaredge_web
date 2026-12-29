@@ -177,6 +177,8 @@ class SolarEdgeWebSensor(SolarEdgeWebEntity, SensorEntity):
 class SolarEdgeWebHistorySensor(SolarEdgeWebEntity, SensorEntity):
     """Sensor exposing daily energy history from the store."""
 
+    _unrecorded_attributes = frozenset({"history"})
+
     def __init__(self, coordinator: SolarEdgeWebDailyCoordinator, store: SolarEdgeWebStore, site_id: str) -> None:
         """Initialize the history sensor."""
         description = SolarEdgeWebSensorDescription(
