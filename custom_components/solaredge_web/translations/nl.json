@@ -1,0 +1,89 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SolarEdge Web",
+        "description": "Log in met de gegevens van je SolarEdge monitoringportaal.",
+        "data": {
+          "username": "E-mail",
+          "password": "Wachtwoord",
+          "site_id": "Site-ID"
+        },
+        "data_description": {
+          "site_id": "Te vinden in de URL van je SolarEdge monitoringportaal, bv. monitoring.solaredge.com/one/site/937601"
+        }
+      },
+      "pvoutput": {
+        "title": "PVOutput (optioneel)",
+        "description": "Configureer optioneel PVOutput om je dagelijkse energieproductie automatisch te uploaden.",
+        "data": {
+          "pvoutput_api_key": "PVOutput API-sleutel",
+          "pvoutput_system_id": "PVOutput Systeem-ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw authenticeren bij SolarEdge Web",
+        "description": "Voer het nieuwe wachtwoord in voor {username}.",
+        "data": {
+          "password": "Wachtwoord"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Ongeldig e-mailadres of wachtwoord.",
+      "cannot_connect": "Kan geen verbinding maken met SolarEdge."
+    },
+    "abort": {
+      "already_configured": "Deze site is al geconfigureerd.",
+      "reauth_successful": "Opnieuw authenticeren is gelukt.",
+      "reauth_failed": "Opnieuw authenticeren is mislukt. Probeer het opnieuw."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PVOutput-instellingen",
+        "data": {
+          "pvoutput_api_key": "PVOutput API-sleutel",
+          "pvoutput_system_id": "PVOutput Systeem-ID"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_power": {
+        "name": "Huidig vermogen"
+      },
+      "max_ac_power": {
+        "name": "Max. AC-vermogen"
+      },
+      "connectivity": {
+        "name": "Connectiviteit"
+      },
+      "energy_today": {
+        "name": "Energie vandaag"
+      },
+      "energy_this_year": {
+        "name": "Energie dit jaar"
+      },
+      "lifetime_energy": {
+        "name": "Totale energie"
+      },
+      "lifetime_co2_saved": {
+        "name": "Totale CO2-besparing"
+      },
+      "lifetime_trees": {
+        "name": "Aantal bomen geplant"
+      },
+      "energy_history": {
+        "name": "Energiegeschiedenis"
+      }
+    },
+    "button": {
+      "pvoutput_upload": {
+        "name": "Upload naar PVOutput"
+      }
+    }
+  }
+}

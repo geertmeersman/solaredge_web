@@ -20,6 +20,13 @@
           "pvoutput_api_key": "PVOutput API Key",
           "pvoutput_system_id": "PVOutput System ID"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate SolarEdge Web",
+        "description": "Please enter the new password for {username}.",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -27,7 +34,9 @@
       "cannot_connect": "Cannot connect to SolarEdge."
     },
     "abort": {
-      "already_configured": "This site is already configured."
+      "already_configured": "This site is already configured.",
+      "reauth_successful": "Reauthentication was successful.",
+      "reauth_failed": "Reauthentication failed. Please try again."
     }
   },
   "options": {
@@ -43,18 +52,38 @@
   },
   "entity": {
     "sensor": {
-      "current_power": { "name": "Current Power" },
-      "max_ac_power": { "name": "Max AC Power" },
-      "connectivity": { "name": "Connectivity" },
-      "energy_today": { "name": "Energy Today" },
-      "energy_this_year": { "name": "Energy This Year" },
-      "lifetime_energy": { "name": "Lifetime Energy" },
-      "lifetime_co2_saved": { "name": "Lifetime CO2 Saved" },
-      "lifetime_trees": { "name": "Lifetime Trees Planted" },
-      "energy_history": { "name": "Energy History" }
+      "current_power": {
+        "name": "Current Power"
+      },
+      "max_ac_power": {
+        "name": "Max AC Power"
+      },
+      "connectivity": {
+        "name": "Connectivity"
+      },
+      "energy_today": {
+        "name": "Energy Today"
+      },
+      "energy_this_year": {
+        "name": "Energy This Year"
+      },
+      "lifetime_energy": {
+        "name": "Lifetime Energy"
+      },
+      "lifetime_co2_saved": {
+        "name": "Lifetime CO2 Saved"
+      },
+      "lifetime_trees": {
+        "name": "Lifetime Trees Planted"
+      },
+      "energy_history": {
+        "name": "Energy History"
+      }
     },
     "button": {
-      "pvoutput_upload": { "name": "Upload to PVOutput" }
+      "pvoutput_upload": {
+        "name": "Upload to PVOutput"
+      }
     }
   }
 }

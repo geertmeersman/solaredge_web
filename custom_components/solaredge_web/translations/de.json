@@ -1,0 +1,89 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SolarEdge Web",
+        "description": "Melde dich mit den Zugangsdaten deines SolarEdge Monitoring-Portals an.",
+        "data": {
+          "username": "E-Mail",
+          "password": "Passwort",
+          "site_id": "Standort-ID"
+        },
+        "data_description": {
+          "site_id": "Zu finden in der URL deines SolarEdge Monitoring-Portals, z. B. monitoring.solaredge.com/one/site/937601"
+        }
+      },
+      "pvoutput": {
+        "title": "PVOutput (optional)",
+        "description": "Konfiguriere optional PVOutput, um deine tägliche Energieproduktion automatisch hochzuladen.",
+        "data": {
+          "pvoutput_api_key": "PVOutput API-Schlüssel",
+          "pvoutput_system_id": "PVOutput System-ID"
+        }
+      },
+      "reauth_confirm": {
+        "title": "SolarEdge Web erneut authentifizieren",
+        "description": "Bitte gib das neue Passwort für {username} ein.",
+        "data": {
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Ungültige E-Mail-Adresse oder ungültiges Passwort.",
+      "cannot_connect": "Verbindung zu SolarEdge nicht möglich."
+    },
+    "abort": {
+      "already_configured": "Dieser Standort ist bereits konfiguriert.",
+      "reauth_successful": "Erneute Authentifizierung war erfolgreich.",
+      "reauth_failed": "Erneute Authentifizierung fehlgeschlagen. Bitte versuche es erneut."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PVOutput-Einstellungen",
+        "data": {
+          "pvoutput_api_key": "PVOutput API-Schlüssel",
+          "pvoutput_system_id": "PVOutput System-ID"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_power": {
+        "name": "Aktuelle Leistung"
+      },
+      "max_ac_power": {
+        "name": "Max. AC-Leistung"
+      },
+      "connectivity": {
+        "name": "Konnektivität"
+      },
+      "energy_today": {
+        "name": "Energie heute"
+      },
+      "energy_this_year": {
+        "name": "Energie dieses Jahr"
+      },
+      "lifetime_energy": {
+        "name": "Gesamtenergie"
+      },
+      "lifetime_co2_saved": {
+        "name": "Gesparte CO2-Menge"
+      },
+      "lifetime_trees": {
+        "name": "Gepflanzte Bäume"
+      },
+      "energy_history": {
+        "name": "Energieverlauf"
+      }
+    },
+    "button": {
+      "pvoutput_upload": {
+        "name": "Zu PVOutput hochladen"
+      }
+    }
+  }
+}
