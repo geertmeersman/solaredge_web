@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.2.3](https://github.com/geertmeersman/solaredge_web/tree/v0.2.3) (2026-12-29)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.2...v0.2.3)
+
+**Merged pull requests:**
+
+- fix: PVOutput opt-out, exclude history from recorder, and add SRP attribution [\#13](https://github.com/geertmeersman/solaredge_web/pull/13) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.2.2](https://github.com/geertmeersman/solaredge_web/tree/v0.2.2) (2026-12-29)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.1...v0.2.2)
