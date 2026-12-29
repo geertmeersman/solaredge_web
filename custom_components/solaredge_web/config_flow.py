@@ -181,29 +181,37 @@ class SolarEdgeWebOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Manage PVOutput options."""
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            return self.async_create_entry(
+                title="",
+                data={
+                    CONF_PVOUTPUT_API_KEY: user_input.get(CONF_PVOUTPUT_API_KEY, ""),
+                    CONF_PVOUTPUT_SYSTEM_ID: user_input.get(CONF_PVOUTPUT_SYSTEM_ID, ""),
+                },
+            )
 
-        api_key_default = (
-            self._config_entry.options[CONF_PVOUTPUT_API_KEY]
-            if CONF_PVOUTPUT_API_KEY in self._config_entry.options
-            else self._config_entry.data.get(CONF_PVOUTPUT_API_KEY, "")
-        )
-        system_id_default = (
-            self._config_entry.options[CONF_PVOUTPUT_SYSTEM_ID]
-            if CONF_PVOUTPUT_SYSTEM_ID in self._config_entry.options
-            else self._config_entry.data.get(CONF_PVOUTPUT_SYSTEM_ID, "")
-        )
+        schema = vol.Schema({
+            vol.Optional(CONF_PVOUTPUT_API_KEY): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.PASSWORD)
+            ),
+            vol.Optional(CONF_PVOUTPUT_SYSTEM_ID): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.TEXT)
+            ),
+        })
+
+        suggested_values = {
+            CONF_PVOUTPUT_API_KEY: (
+                self._config_entry.options[CONF_PVOUTPUT_API_KEY]
+                if CONF_PVOUTPUT_API_KEY in self._config_entry.options
+                else self._config_entry.data.get(CONF_PVOUTPUT_API_KEY, "")
+            ),
+            CONF_PVOUTPUT_SYSTEM_ID: (
+                self._config_entry.options[CONF_PVOUTPUT_SYSTEM_ID]
+                if CONF_PVOUTPUT_SYSTEM_ID in self._config_entry.options
+                else self._config_entry.data.get(CONF_PVOUTPUT_SYSTEM_ID, "")
+            ),
+        }
 
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema({
-                vol.Optional(
-                    CONF_PVOUTPUT_API_KEY,
-                    default=api_key_default,
-                ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
-                vol.Optional(
-                    CONF_PVOUTPUT_SYSTEM_ID,
-                    default=system_id_default,
-                ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
-            }),
+            data_schema=self.add_suggested_values_to_schema(schema, suggested_values),
         )

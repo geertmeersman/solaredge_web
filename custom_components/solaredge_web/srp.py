@@ -1,4 +1,20 @@
-"""AWS Cognito SRP authentication helper."""
+"""AWS Cognito SRP authentication helper.
+
+Adapted from pycognito's ``aws_srp.py`` (https://github.com/capless/pycognito).
+
+Copyright (c) 2017–present capless / pycognito contributors.
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+"""
 from __future__ import annotations
 
 import base64
@@ -66,7 +82,7 @@ def _hex_hash(hex_str: str) -> str:
 
 def _compute_hkdf(ikm: bytes, salt: bytes) -> bytes:
     prk = hmac.new(salt, ikm, hashlib.sha256).digest()
-    info_bits_update = INFO_BITS + b"\x01"
+    info_bits_update = INFO_BITS + b""
     hmac_hash = hmac.new(prk, info_bits_update, hashlib.sha256).digest()
     return hmac_hash[:16]
 
@@ -104,7 +120,7 @@ class CognitoSRP:
 
         timestamp = re.sub(
             r" 0(\d) ",
-            r" \1 ",
+            r"  ",
             datetime.now(timezone.utc).strftime("%a %b %d %H:%M:%S UTC %Y"),
         )
 
