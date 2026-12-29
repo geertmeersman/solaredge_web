@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.2.1](https://github.com/geertmeersman/solaredge_web/tree/v0.2.1) (2026-12-29)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.0...v0.2.1)
+
+**Merged pull requests:**
+
+- fix: Add reauth flow and trigger it on SolarEdgeWebAuthException [\#11](https://github.com/geertmeersman/solaredge_web/pull/11) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.2.0](https://github.com/geertmeersman/solaredge_web/tree/v0.2.0) (2026-12-25)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.1.4...v0.2.0)
