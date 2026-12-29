@@ -1,12 +1,13 @@
 """Config flow for SolarEdge Web."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, OptionsFlow, ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -34,6 +35,8 @@ class SolarEdgeWebConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for SolarEdge Web."""
 
     VERSION = 1
+
+    _reauth_entry: ConfigEntry | None = None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Handle the initial step."""
@@ -101,6 +104,64 @@ class SolarEdgeWebConfigFlow(ConfigFlow, domain=DOMAIN):
                     TextSelectorConfig(type=TextSelectorType.TEXT)
                 ),
             }),
+        )
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> FlowResult:
+        """Handle reauthentication initiated by Home Assistant."""
+        if hasattr(self, "_get_reauth_entry"):
+            self._reauth_entry = self._get_reauth_entry()
+        else:
+            entry_id = self.context.get("entry_id")
+            if entry_id:
+                self._reauth_entry = self.hass.config_entries.async_get_entry(entry_id)
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Confirm reauthentication with a new password."""
+        errors: dict[str, str] = {}
+        entry = self._reauth_entry
+        if entry is None:
+            return self.async_abort(reason="reauth_failed")
+
+        username = entry.data[CONF_USERNAME]
+        site_id = str(entry.data[CONF_SITE_ID])
+
+        if user_input is not None:
+            new_password = user_input[CONF_PASSWORD]
+            try:
+                session = async_get_clientsession(self.hass)
+                client = SolarEdgeWebClient(
+                    username=username,
+                    password=new_password,
+                    session=session,
+                )
+                await client.async_login()
+                await client.async_get_site_details(site_id)
+            except SolarEdgeWebAuthException:
+                errors["base"] = "invalid_auth"
+            except SolarEdgeWebException:
+                errors["base"] = "cannot_connect"
+            except Exception as exc:
+                _LOGGER.exception("Unexpected error during reauth: %s", exc)
+                errors["base"] = "cannot_connect"
+            else:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data={**entry.data, CONF_PASSWORD: new_password},
+                    reason="reauth_successful",
+                )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema({
+                vol.Required(CONF_PASSWORD): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+            }),
+            description_placeholders={CONF_USERNAME: username},
+            errors=errors,
         )
 
     @staticmethod

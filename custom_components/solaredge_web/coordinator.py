@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from .client import SolarEdgeWebClient
 from .const import CONF_PVOUTPUT_API_KEY, CONF_PVOUTPUT_SYSTEM_ID, CONF_SITE_ID, DAILY_SCAN_INTERVAL, DOMAIN, LIVE_SCAN_INTERVAL
-from .exceptions import SolarEdgeWebException
+from .exceptions import SolarEdgeWebAuthException, SolarEdgeWebException
 from .store import SolarEdgeWebStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -47,6 +47,8 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         except ConfigEntryAuthFailed:
             raise
+        except SolarEdgeWebAuthException as err:
+            raise ConfigEntryAuthFailed(f"SolarEdge authentication failed: {err}") from err
         except SolarEdgeWebException as err:
             raise UpdateFailed(f"SolarEdge live update failed: {err}") from err
 
@@ -114,6 +116,8 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     chunk_end.strftime("%Y-%m-%d"),
                 )
                 all_entries.extend(data.get("chart", {}).get("measurements", []))
+            except SolarEdgeWebAuthException as err:
+                raise ConfigEntryAuthFailed(f"SolarEdge authentication failed during backfill: {err}") from err
             except SolarEdgeWebException as err:
                 _LOGGER.warning("History backfill chunk failed: %s", err)
                 break
@@ -182,6 +186,8 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         except ConfigEntryAuthFailed:
             raise
+        except SolarEdgeWebAuthException as err:
+            raise ConfigEntryAuthFailed(f"SolarEdge authentication failed: {err}") from err
         except SolarEdgeWebException as err:
             raise UpdateFailed(f"SolarEdge daily update failed: {err}") from err
 
