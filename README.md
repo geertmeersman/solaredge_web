@@ -78,7 +78,7 @@ This integration can automatically upload your daily energy production to [PVOut
 ### Behaviour
 
 - **Automatic daily upload** — today's energy is uploaded automatically once per day
-- **Backfill on startup** — all missing days from the last 90 days are uploaded on startup (free account limit)
+- **Backfill on startup** — all missing days from the last 60 days are uploaded on startup (free account limit)
 - **Force upload button** — the `Upload to PVOutput` button triggers an immediate upload of all missing days
 - Uploads respect the PVOutput rate limit of **60 requests/hour** (62s delay between requests)
 
