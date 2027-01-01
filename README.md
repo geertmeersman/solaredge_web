@@ -18,6 +18,9 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
 - 🌿 Lifetime CO2 saved (kg)
 - 🌳 Lifetime trees planted equivalent
 - 🔗 Connectivity status
+- 🏠 Site info (address, location, installation date, peak power)
+- 👤 User info (name, locale, country)
+- 🔧 Optimizer count & model
 - 📈 Daily energy history (365 days, stored locally)
 - ☀️ PVOutput automatic daily upload (optional)
 
@@ -43,6 +46,7 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
 - [SolarEdge Web for Home Assistant](#solaredge-web-for-home-assistant)
   - [Features](#features)
   - [Table of contents](#table-of-contents)
+  - [Device structure](#device-structure)
   - [Sensors](#sensors)
   - [PVOutput](#pvoutput)
   - [Installation](#installation)
@@ -50,19 +54,48 @@ Uses the SolarEdge monitoring website (https://monitoring.solaredge.com) — no 
     - [Manual](#manual)
   - [Contributions are welcome!](#contributions-are-welcome)
 
+## Device structure
+
+The integration creates a hierarchy of three devices:
+
+```
+Site: <site name>
+└── Inverter: <serial number> (<model>)
+    └── Optimizers: <count>x <model>
+```
+
+- **Site** — service device representing the SolarEdge installation
+- **Inverter** — physical inverter with serial number and model (child of site)
+- **Optimizers** — optimizer group with count and model (child of inverter)
+
 ## Sensors
+
+### Site device
+
+| Sensor | Description |
+|--------|-------------|
+| `connectivity` | Site connectivity status |
+| `site_info` | Site status with address, location, installation date and peak power as attributes |
+| `user_info` | Account holder name with locale, country and unit preferences as attributes |
+| `energy_today` | Energy produced today in Wh |
+| `energy_this_year` | Energy produced this year in Wh (with per-year breakdown as attributes) |
+| `lifetime_energy` | Total lifetime energy in Wh |
+| `lifetime_co2_saved` | Lifetime CO2 saved in kg |
+| `lifetime_trees` | Lifetime trees planted equivalent |
+| `energy_history` | Daily energy history (365 days) with full history as attributes |
+
+### Inverter device
 
 | Sensor | Description |
 |--------|-------------|
 | `current_power` | Current power production in W |
 | `max_ac_power` | Max AC power in W |
-| `connectivity` | Site connectivity status |
-| `energy_today` | Energy produced today in Wh |
-| `energy_this_year` | Energy produced this year in Wh |
-| `lifetime_energy` | Total lifetime energy in Wh |
-| `lifetime_co2_saved` | Lifetime CO2 saved in kg |
-| `lifetime_trees` | Lifetime trees planted equivalent |
-| `energy_history` | Daily energy history (365 days) with full history as attributes |
+
+### Optimizers device
+
+| Sensor | Description |
+|--------|-------------|
+| `optimizer_count` | Number of optimizers with model and inverter serial as attributes |
 
 ## PVOutput
 
