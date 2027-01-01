@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.3.0](https://github.com/geertmeersman/solaredge_web/tree/v0.3.0) (2027-01-01)
+
+[Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.4...v0.3.0)
+
+**Merged pull requests:**
+
+- feat: improve device structure with site, inverter and optimizer devices [\#15](https://github.com/geertmeersman/solaredge_web/pull/15) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v0.2.4](https://github.com/geertmeersman/solaredge_web/tree/v0.2.4) (2026-12-29)
 
 [Full Changelog](https://github.com/geertmeersman/solaredge_web/compare/v0.2.3...v0.2.4)
