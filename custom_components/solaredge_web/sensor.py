@@ -19,7 +19,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_SITE_ID, DOMAIN
 from .coordinator import SolarEdgeWebDailyCoordinator, SolarEdgeWebLiveCoordinator
-from .entity import SolarEdgeWebEntity
+from .entity import SolarEdgeWebEntity, inverter_device_info, optimizer_device_info, site_device_info
 from .store import SolarEdgeWebStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,6 +32,7 @@ class SolarEdgeWebSensorDescription(SensorEntityDescription):
     value_fn: Callable[[dict[str, Any]], Any]
     attributes_fn: Callable[[dict[str, Any]], dict] | None = None
     coordinator_key: str = "live"
+    device: str = "site"  # "site" or "inverter"
 
 
 LIVE_SENSORS: tuple[SolarEdgeWebSensorDescription, ...] = (
@@ -49,6 +50,7 @@ LIVE_SENSORS: tuple[SolarEdgeWebSensorDescription, ...] = (
             "is_producing": d.get("is_producing"),
         },
         coordinator_key="live",
+        device="inverter",
     ),
     SolarEdgeWebSensorDescription(
         key="max_ac_power",
@@ -60,6 +62,7 @@ LIVE_SENSORS: tuple[SolarEdgeWebSensorDescription, ...] = (
         icon="mdi:solar-power-variant",
         value_fn=lambda d: d.get("max_ac_power"),
         coordinator_key="live",
+        device="inverter",
     ),
     SolarEdgeWebSensorDescription(
         key="connectivity",
@@ -68,6 +71,38 @@ LIVE_SENSORS: tuple[SolarEdgeWebSensorDescription, ...] = (
         icon="mdi:lan-connect",
         value_fn=lambda d: d.get("connectivity"),
         coordinator_key="live",
+        device="site",
+    ),
+    SolarEdgeWebSensorDescription(
+        key="site_info",
+        translation_key="site_info",
+        name="Site Info",
+        icon="mdi:information-outline",
+        value_fn=lambda d: d.get("site_status"),
+        attributes_fn=lambda d: d.get("site_attributes", {}),
+        coordinator_key="live",
+        device="site",
+    ),
+    SolarEdgeWebSensorDescription(
+        key="user_info",
+        translation_key="user_info",
+        name="User Info",
+        icon="mdi:account",
+        value_fn=lambda d: d.get("user_name"),
+        attributes_fn=lambda d: d.get("user_attributes", {}),
+        coordinator_key="live",
+        device="site",
+    ),
+    SolarEdgeWebSensorDescription(
+        key="optimizer_count",
+        translation_key="optimizer_count",
+        name="Optimizer Count",
+        icon="mdi:solar-panel",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.get("optimizer_count"),
+        attributes_fn=lambda d: d.get("optimizer_attributes", {}),
+        coordinator_key="live",
+        device="optimizer",
     ),
 )
 
@@ -140,14 +175,25 @@ async def async_setup_entry(
     daily_coordinator: SolarEdgeWebDailyCoordinator = hass.data[DOMAIN][entry.entry_id]["daily"]
     store: SolarEdgeWebStore = hass.data[DOMAIN][entry.entry_id]["store"]
 
+    _site_info = site_device_info(live_coordinator)
+    _inverter_info = inverter_device_info(hass, live_coordinator)
+    _optimizer_info = optimizer_device_info(hass, live_coordinator)
+
+    def _device_info(desc: SolarEdgeWebSensorDescription):
+        if desc.device == "inverter":
+            return _inverter_info
+        if desc.device == "optimizer":
+            return _optimizer_info
+        return _site_info
+
     entities: list[SensorEntity] = [
-        SolarEdgeWebSensor(live_coordinator, desc, site_id)
+        SolarEdgeWebSensor(live_coordinator, desc, _device_info(desc), desc.key)
         for desc in LIVE_SENSORS
     ] + [
-        SolarEdgeWebSensor(daily_coordinator, desc, site_id)
+        SolarEdgeWebSensor(daily_coordinator, desc, _site_info, desc.key)
         for desc in DAILY_SENSORS
     ] + [
-        SolarEdgeWebHistorySensor(daily_coordinator, store, site_id),
+        SolarEdgeWebHistorySensor(daily_coordinator, store, site_id, _site_info),
     ]
     async_add_entities(entities)
 
@@ -157,9 +203,9 @@ class SolarEdgeWebSensor(SolarEdgeWebEntity, SensorEntity):
 
     entity_description: SolarEdgeWebSensorDescription
 
-    def __init__(self, coordinator, description: SolarEdgeWebSensorDescription, site_id: str) -> None:
+    def __init__(self, coordinator, description: SolarEdgeWebSensorDescription, device_info, unique_id_suffix: str) -> None:
         """Initialize the sensor."""
-        super().__init__(coordinator, description, site_id)
+        super().__init__(coordinator, description, device_info, unique_id_suffix)
 
     @property
     def native_value(self) -> Any:
@@ -179,7 +225,7 @@ class SolarEdgeWebHistorySensor(SolarEdgeWebEntity, SensorEntity):
 
     _unrecorded_attributes = frozenset({"history"})
 
-    def __init__(self, coordinator: SolarEdgeWebDailyCoordinator, store: SolarEdgeWebStore, site_id: str) -> None:
+    def __init__(self, coordinator: SolarEdgeWebDailyCoordinator, store: SolarEdgeWebStore, site_id: str, device_info) -> None:
         """Initialize the history sensor."""
         description = SolarEdgeWebSensorDescription(
             key="energy_history",
@@ -192,7 +238,7 @@ class SolarEdgeWebHistorySensor(SolarEdgeWebEntity, SensorEntity):
             value_fn=lambda d: d.get("energy_today"),
             coordinator_key="daily",
         )
-        super().__init__(coordinator, description, site_id)
+        super().__init__(coordinator, description, device_info, "energy_history")
         self._store = store
 
     @property

@@ -228,9 +228,17 @@ class SolarEdgeWebClient:
             },
         )
 
+    async def async_get_user_info(self) -> dict:
+        """Get user info."""
+        return await self._async_get("user-management/user")
+
     async def async_get_site_details(self, site_id: str) -> dict:
         """Get site details (used for validation)."""
         return await self._async_get(f"dashboard/site-details/{site_id}/details")
+
+    async def async_get_equipment(self, site_id: str) -> dict:
+        """Get equipment list (inverters, optimizers, etc.)."""
+        return await self._async_get(f"dashboard/v2/site-details/{site_id}/equipment")
 
     async def async_post_pvoutput_bulk(
         self,
