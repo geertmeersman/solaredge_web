@@ -36,6 +36,45 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.client = client
         self.site_id = str(entry.data[CONF_SITE_ID])
+        self.config_entry = entry
+        self.site_details: dict = {}
+        self.user_info: dict = {}
+        self.inverter_serial: str | None = None
+        self.inverter_model: str | None = None
+        self.optimizer_count: int = 0
+        self.optimizer_model: str | None = None
+
+    async def async_fetch_site_info(self) -> None:
+        """Fetch and cache site details, user info and equipment info."""
+        try:
+            details, user, equipment = (
+                await self.client.async_get_site_details(self.site_id),
+                await self.client.async_get_user_info(),
+                await self.client.async_get_equipment(self.site_id),
+            )
+        except (SolarEdgeWebAuthException, SolarEdgeWebException) as err:
+            _LOGGER.warning("Could not fetch site info: %s", err)
+            return
+        self.site_details = details
+        self.user_info = user
+        inverters = equipment.get("inverters") or {}
+        self.inverter_serial = (
+            inverters.get("details", [{}])[0].get("serialNumbers", [None])[0]
+            if inverters.get("details")
+            else None
+        )
+        self.inverter_model = (
+            inverters.get("details", [{}])[0].get("modelName")
+            if inverters.get("details")
+            else None
+        )
+        optimizers = equipment.get("optimizers") or {}
+        self.optimizer_count = optimizers.get("totalCount", 0)
+        self.optimizer_model = (
+            optimizers.get("details", [{}])[0].get("modelName")
+            if optimizers.get("details")
+            else None
+        )
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch live data."""
@@ -59,6 +98,40 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "is_communicating": flow.get("isCommunicating", False),
             "last_update_time": flow.get("lastUpdateTime"),
             "connectivity": comm.get("connectivityStatus"),
+            "site_status": self.site_details.get("status"),
+            "site_attributes": {
+                "site_id": self.site_id,
+                "site_name": self.site_details.get("siteName"),
+                "address": self.site_details.get("address"),
+                "city": self.site_details.get("city"),
+                "country": self.site_details.get("country"),
+                "installation_date": self.site_details.get("installationDate"),
+                "peak_power_kw": self.site_details.get("peakPower"),
+                "account_name": self.site_details.get("accountName"),
+                "timezone": self.site_details.get("timezone") if "timezone" in self.site_details else None,
+                "latitude": self.site_details.get("latitude"),
+                "longitude": self.site_details.get("longitude"),
+                "inverter_count": 1 if self.inverter_serial else 0,
+                "optimizer_count": self.optimizer_count,
+            },
+            "user_name": (
+                f"{self.user_info.get('firstName', '')} {self.user_info.get('lastName', '')}".strip()
+                or None
+            ),
+            "user_attributes": {
+                "user_id": self.user_info.get("userId"),
+                "locale": self.user_info.get("locale"),
+                "country": self.user_info.get("country"),
+                "city": self.user_info.get("city"),
+                "zip_code": self.user_info.get("zipCode"),
+                "units": self.user_info.get("internationalSystemUnits"),
+            },
+            "optimizer_count": self.optimizer_count,
+            "optimizer_attributes": {
+                "model": self.optimizer_model,
+                "count": self.optimizer_count,
+                "inverter_serial": self.inverter_serial,
+            },
         }
 
 

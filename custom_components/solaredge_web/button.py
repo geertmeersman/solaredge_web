@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import SolarEdgeWebDailyCoordinator
-from .entity import SolarEdgeWebEntity
+from .entity import SolarEdgeWebEntity, site_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,17 +21,18 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up SolarEdge Web buttons."""
+    live_coordinator = hass.data[DOMAIN][entry.entry_id]["live"]
     daily_coordinator: SolarEdgeWebDailyCoordinator = hass.data[DOMAIN][entry.entry_id]["daily"]
 
     async_add_entities([
-        SolarEdgeWebPVOutputUploadButton(daily_coordinator, entry.data.get("site_id", "")),
+        SolarEdgeWebPVOutputUploadButton(daily_coordinator, site_device_info(live_coordinator)),
     ])
 
 
 class SolarEdgeWebPVOutputUploadButton(SolarEdgeWebEntity, ButtonEntity):
     """Button to force upload history to PVOutput."""
 
-    def __init__(self, coordinator: SolarEdgeWebDailyCoordinator, site_id: str) -> None:
+    def __init__(self, coordinator: SolarEdgeWebDailyCoordinator, device_info) -> None:
         """Initialize the button."""
         description = ButtonEntityDescription(
             key="pvoutput_upload",
@@ -39,7 +40,7 @@ class SolarEdgeWebPVOutputUploadButton(SolarEdgeWebEntity, ButtonEntity):
             name="Upload to PVOutput",
             icon="mdi:cloud-upload",
         )
-        super().__init__(coordinator, description, site_id)
+        super().__init__(coordinator, description, device_info, "pvoutput_upload")
 
     async def async_press(self) -> None:
         """Handle button press — upload all missing days + today."""
