@@ -177,6 +177,26 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if stored:
             self.data = stored
             _LOGGER.debug("Loaded daily data from store")
+        await self._async_sync_pvoutput_uploaded_from_history()
+
+    async def _async_sync_pvoutput_uploaded_from_history(self) -> None:
+        """Mark days older than the backfill window as uploaded to avoid re-uploading on every restart."""
+        if not self.pvoutput_enabled:
+            return
+        history = self._store.get_history()
+        uploaded = self._store.get_pvoutput_uploaded()
+        cutoff = (dt_util.now().date() - timedelta(days=PVOUTPUT_MAX_BACKFILL_DAYS)).strftime("%Y-%m-%d")
+        to_mark = {
+            date: int(vals["energy_wh"])
+            for date, vals in history.items()
+            if vals.get("energy_wh") is not None
+            and date < cutoff
+            and uploaded.get(date) != int(vals["energy_wh"])
+        }
+        if to_mark:
+            _LOGGER.debug("PVOutput: marking %d old days as uploaded (outside backfill window)", len(to_mark))
+            for date, wh in to_mark.items():
+                await self._store.async_mark_pvoutput_uploaded(date, wh)
 
     async def async_backfill_history(self) -> None:
         """Fetch historical data from API if store is empty."""
