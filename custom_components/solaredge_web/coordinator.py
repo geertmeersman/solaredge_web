@@ -39,8 +39,7 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.config_entry = entry
         self.site_details: dict = {}
         self.user_info: dict = {}
-        self.inverter_serial: str | None = None
-        self.inverter_model: str | None = None
+        self.inverters: list[dict] = []  # [{"serial": ..., "model": ...}]
         self.optimizer_count: int = 0
         self.optimizer_model: str | None = None
 
@@ -57,17 +56,13 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         self.site_details = details
         self.user_info = user
-        inverters = equipment.get("inverters") or {}
-        self.inverter_serial = (
-            inverters.get("details", [{}])[0].get("serialNumbers", [None])[0]
-            if inverters.get("details")
-            else None
-        )
-        self.inverter_model = (
-            inverters.get("details", [{}])[0].get("modelName")
-            if inverters.get("details")
-            else None
-        )
+        inverter_details = (equipment.get("inverters") or {}).get("details") or []
+        self.inverters = [
+            {"serial": serial, "model": inv.get("modelName")}
+            for inv in inverter_details
+            for serial in (inv.get("serialNumbers") or [])
+            if serial
+        ]
         optimizers = equipment.get("optimizers") or {}
         self.optimizer_count = optimizers.get("totalCount", 0)
         self.optimizer_model = (
@@ -111,7 +106,7 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "timezone": self.site_details.get("timezone") if "timezone" in self.site_details else None,
                 "latitude": self.site_details.get("latitude"),
                 "longitude": self.site_details.get("longitude"),
-                "inverter_count": 1 if self.inverter_serial else 0,
+                "inverter_count": len(self.inverters),
                 "optimizer_count": self.optimizer_count,
             },
             "user_name": (
@@ -130,7 +125,7 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "optimizer_attributes": {
                 "model": self.optimizer_model,
                 "count": self.optimizer_count,
-                "inverter_serial": self.inverter_serial,
+                "inverters": [inv["serial"] for inv in self.inverters],
             },
         }
 

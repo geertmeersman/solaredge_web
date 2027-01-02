@@ -176,19 +176,26 @@ async def async_setup_entry(
     store: SolarEdgeWebStore = hass.data[DOMAIN][entry.entry_id]["store"]
 
     _site_info = site_device_info(live_coordinator)
-    _inverter_info = inverter_device_info(hass, live_coordinator)
-    _optimizer_info = optimizer_device_info(hass, live_coordinator)
+    _inverter_infos = [
+        inverter_device_info(hass, live_coordinator, inv)
+        for inv in live_coordinator.inverters
+    ] or [inverter_device_info(hass, live_coordinator, {"serial": site_id, "model": None})]
+    _optimizer_info = optimizer_device_info(hass, live_coordinator) if live_coordinator.optimizer_count else None
+
+    # Use first inverter device for power sensors (API returns site totals only)
+    _first_inverter_info = _inverter_infos[0]
 
     def _device_info(desc: SolarEdgeWebSensorDescription):
         if desc.device == "inverter":
-            return _inverter_info
-        if desc.device == "optimizer":
+            return _first_inverter_info
+        if desc.device == "optimizer" and _optimizer_info:
             return _optimizer_info
         return _site_info
 
     entities: list[SensorEntity] = [
         SolarEdgeWebSensor(live_coordinator, desc, _device_info(desc), desc.key)
         for desc in LIVE_SENSORS
+        if desc.device != "optimizer" or _optimizer_info
     ] + [
         SolarEdgeWebSensor(daily_coordinator, desc, _site_info, desc.key)
         for desc in DAILY_SENSORS
