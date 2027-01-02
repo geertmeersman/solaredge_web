@@ -53,21 +53,15 @@ def inverter_device_info(hass: HomeAssistant, coordinator, inverter: dict) -> De
 
 
 def optimizer_device_info(hass: HomeAssistant, coordinator) -> DeviceInfo:
-    """Return DeviceInfo for the optimizers device (child of first inverter)."""
-    # Link to first inverter as parent; all optimizers are grouped under one device
-    first_serial = coordinator.inverters[0]["serial"] if coordinator.inverters else coordinator.site_id
-    inverter_device_id = _lookup_device_id(
-        hass,
-        (DOMAIN, f"{coordinator.site_id}_inverter_{first_serial}"),
-        coordinator.config_entry.entry_id,
-    )
+    """Return DeviceInfo for the optimizers device (child of site)."""
+    site_device_id = _lookup_device_id(hass, (DOMAIN, coordinator.site_id), coordinator.config_entry.entry_id)
     return DeviceInfo(
         identifiers={(DOMAIN, f"{coordinator.site_id}_optimizers")},
         name=f"Optimizers ({coordinator.optimizer_count}x {coordinator.optimizer_model or 'unknown'})",
         manufacturer="SolarEdge",
         model=coordinator.optimizer_model,
-        via_device_id=inverter_device_id if inverter_device_id else UNDEFINED,
-        via_device=(DOMAIN, f"{coordinator.site_id}_inverter_{first_serial}") if not inverter_device_id else UNDEFINED,
+        via_device_id=site_device_id if site_device_id else UNDEFINED,
+        via_device=(DOMAIN, coordinator.site_id) if not site_device_id else UNDEFINED,
         configuration_url="https://monitoring.solaredge.com/",
     )
 
