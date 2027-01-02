@@ -70,6 +70,10 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if optimizers.get("details")
             else None
         )
+        _LOGGER.debug(
+            "[site_info] site=%s inverters=%s optimizers=%dx%s",
+            details.get("siteName"), self.inverters, self.optimizer_count, self.optimizer_model,
+        )
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch live data."""
@@ -287,10 +291,6 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except SolarEdgeWebException as err:
             raise UpdateFailed(f"SolarEdge daily update failed: {err}") from err
 
-        # Debug: check which dates the API actually returned for "today".
-        _LOGGER.debug("energy raw for %s: %s", today,
-                      [m.get("measurementTime") for m in (energy.get("chart") or {}).get("measurements", [])])
-
         current_year = dt_util.now().year
         years = yearly.get("energyByYears", [])
         energy_this_year = next(
@@ -298,6 +298,8 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         lifetime_energy = (lifetime.get("summary") or {}).get("production")
         energy_today = (energy.get("summary") or {}).get("production")
+
+        _LOGGER.debug("[daily] today=%s energy=%s year=%s lifetime=%s", today, energy_today, energy_this_year, lifetime_energy)
 
         data = {
             "energy_today": energy_today,

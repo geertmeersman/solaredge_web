@@ -167,7 +167,9 @@ class SolarEdgeWebClient:
             if resp.status != 200:
                 body = await resp.text()
                 raise SolarEdgeWebException(f"HTTP {resp.status} for {path}: {body}")
-            return await resp.json(content_type=None)
+            data = await resp.json(content_type=None)
+            _LOGGER.debug("[API] GET %s params=%s -> %s", path, params, data)
+            return data
 
     async def async_get_live_power(self, site_id: str) -> dict:
         """Get live AC power."""
