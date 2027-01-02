@@ -146,6 +146,20 @@ Contributions are welcome! Please read the [Contribution Guidelines](CONTRIBUTIN
 
 ---
 
+## Debugging
+
+If you encounter issues, enable debug logging by adding the following to your `configuration.yaml`:
+
+```yaml
+logger:
+  logs:
+    custom_components.solaredge_web: debug
+```
+
+This will log every API response from the SolarEdge monitoring portal, the parsed equipment info (inverters, optimizers) and the processed daily energy values. Share the relevant log lines when reporting a bug.
+
+---
+
 ## Code Origin
 
 This integration was developed by analyzing network requests made by the SolarEdge monitoring website. The goal is to monitor your solar installation directly in Home Assistant without needing an API key.
