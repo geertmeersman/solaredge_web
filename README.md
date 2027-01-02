@@ -148,7 +148,11 @@ Contributions are welcome! Please read the [Contribution Guidelines](CONTRIBUTIN
 
 ## Debugging
 
-If you encounter issues, enable debug logging by adding the following to your `configuration.yaml`:
+If you encounter issues, enable debug logging via the Home Assistant UI:
+
+**Settings → System → Logs → Load Full Logs → (select) custom_components.solaredge_web**
+
+Or manually in `configuration.yaml`:
 
 ```yaml
 logger:
@@ -156,7 +160,9 @@ logger:
     custom_components.solaredge_web: debug
 ```
 
-This will log every API response from the SolarEdge monitoring portal, the parsed equipment info (inverters, optimizers) and the processed daily energy values. Share the relevant log lines when reporting a bug.
+See the [HA troubleshooting docs](https://www.home-assistant.io/docs/configuration/troubleshooting/#debug-logs-and-diagnostics) for more info.
+
+The debug log will show every API response from the SolarEdge monitoring portal, parsed equipment info and processed energy values. PII fields (name, email, address, coordinates) are automatically masked.
 
 ---
 
