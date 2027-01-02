@@ -71,8 +71,8 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else None
         )
         _LOGGER.debug(
-            "[site_info] site=%s inverters=%s optimizers=%dx%s",
-            details.get("siteName"), self.inverters, self.optimizer_count, self.optimizer_model,
+            "[site_info] site=*** inverters=%s optimizers=%dx%s",
+            self.inverters, self.optimizer_count, self.optimizer_model,
         )
 
     async def _async_update_data(self) -> dict[str, Any]:
