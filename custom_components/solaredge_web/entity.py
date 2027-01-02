@@ -36,16 +36,16 @@ def _lookup_device_id(hass: HomeAssistant, identifier: tuple[str, str], config_e
     return devices[0].id if devices else None
 
 
-def inverter_device_info(hass: HomeAssistant, coordinator) -> DeviceInfo:
-    """Return DeviceInfo for the inverter device (child of site)."""
-    serial = coordinator.inverter_serial or coordinator.site_id
+def inverter_device_info(hass: HomeAssistant, coordinator, inverter: dict) -> DeviceInfo:
+    """Return DeviceInfo for a single inverter device (child of site)."""
+    serial = inverter["serial"]
     site_device_id = _lookup_device_id(hass, (DOMAIN, coordinator.site_id), coordinator.config_entry.entry_id)
     return DeviceInfo(
         identifiers={(DOMAIN, f"{coordinator.site_id}_inverter_{serial}")},
         name=f"Inverter {serial}",
         manufacturer="SolarEdge",
-        model=coordinator.inverter_model,
-        serial_number=coordinator.inverter_serial,
+        model=inverter["model"],
+        serial_number=serial,
         via_device_id=site_device_id if site_device_id else UNDEFINED,
         via_device=(DOMAIN, coordinator.site_id) if not site_device_id else UNDEFINED,
         configuration_url="https://monitoring.solaredge.com/",
@@ -53,20 +53,15 @@ def inverter_device_info(hass: HomeAssistant, coordinator) -> DeviceInfo:
 
 
 def optimizer_device_info(hass: HomeAssistant, coordinator) -> DeviceInfo:
-    """Return DeviceInfo for the optimizers device (child of inverter)."""
-    serial = coordinator.inverter_serial or coordinator.site_id
-    inverter_device_id = _lookup_device_id(
-        hass,
-        (DOMAIN, f"{coordinator.site_id}_inverter_{serial}"),
-        coordinator.config_entry.entry_id,
-    )
+    """Return DeviceInfo for the optimizers device (child of site)."""
+    site_device_id = _lookup_device_id(hass, (DOMAIN, coordinator.site_id), coordinator.config_entry.entry_id)
     return DeviceInfo(
         identifiers={(DOMAIN, f"{coordinator.site_id}_optimizers")},
         name=f"Optimizers ({coordinator.optimizer_count}x {coordinator.optimizer_model or 'unknown'})",
         manufacturer="SolarEdge",
         model=coordinator.optimizer_model,
-        via_device_id=inverter_device_id if inverter_device_id else UNDEFINED,
-        via_device=(DOMAIN, f"{coordinator.site_id}_inverter_{serial}") if not inverter_device_id else UNDEFINED,
+        via_device_id=site_device_id if site_device_id else UNDEFINED,
+        via_device=(DOMAIN, coordinator.site_id) if not site_device_id else UNDEFINED,
         configuration_url="https://monitoring.solaredge.com/",
     )
 

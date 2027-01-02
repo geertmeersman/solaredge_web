@@ -146,6 +146,24 @@ Contributions are welcome! Please read the [Contribution Guidelines](CONTRIBUTIN
 
 ---
 
+## Debugging
+
+If you encounter issues, enable debug logging to see exactly what the integration is doing:
+
+1. Go to **Settings → Devices & Services** and select the **SolarEdge Web** integration
+2. Select **Menu (⋮) → Enable debug logging**
+3. Reproduce the problem
+4. Select **Menu (⋮) → Disable debug logging** — the log file will be downloaded automatically
+
+If the problem occurs during setup (before the integration is listed), open it directly:
+`/config/integrations/integration/solaredge_web`
+
+See the [HA troubleshooting docs](https://www.home-assistant.io/docs/configuration/troubleshooting/#debug-logs-and-diagnostics) for more info.
+
+> PII fields (name, email, address, coordinates) are automatically masked in the debug output.
+
+---
+
 ## Code Origin
 
 This integration was developed by analyzing network requests made by the SolarEdge monitoring website. The goal is to monitor your solar installation directly in Home Assistant without needing an API key.

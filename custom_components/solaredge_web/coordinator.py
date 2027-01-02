@@ -39,8 +39,7 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.config_entry = entry
         self.site_details: dict = {}
         self.user_info: dict = {}
-        self.inverter_serial: str | None = None
-        self.inverter_model: str | None = None
+        self.inverters: list[dict] = []  # [{"serial": ..., "model": ...}]
         self.optimizer_count: int = 0
         self.optimizer_model: str | None = None
 
@@ -57,23 +56,23 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         self.site_details = details
         self.user_info = user
-        inverters = equipment.get("inverters") or {}
-        self.inverter_serial = (
-            inverters.get("details", [{}])[0].get("serialNumbers", [None])[0]
-            if inverters.get("details")
-            else None
-        )
-        self.inverter_model = (
-            inverters.get("details", [{}])[0].get("modelName")
-            if inverters.get("details")
-            else None
-        )
+        inverter_details = (equipment.get("inverters") or {}).get("details") or []
+        self.inverters = [
+            {"serial": serial, "model": inv.get("modelName")}
+            for inv in inverter_details
+            for serial in (inv.get("serialNumbers") or [])
+            if serial
+        ]
         optimizers = equipment.get("optimizers") or {}
         self.optimizer_count = optimizers.get("totalCount", 0)
         self.optimizer_model = (
             optimizers.get("details", [{}])[0].get("modelName")
             if optimizers.get("details")
             else None
+        )
+        _LOGGER.debug(
+            "[site_info] site=*** inverters=%s optimizers=%dx%s",
+            self.inverters, self.optimizer_count, self.optimizer_model,
         )
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -111,7 +110,7 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "timezone": self.site_details.get("timezone") if "timezone" in self.site_details else None,
                 "latitude": self.site_details.get("latitude"),
                 "longitude": self.site_details.get("longitude"),
-                "inverter_count": 1 if self.inverter_serial else 0,
+                "inverter_count": len(self.inverters),
                 "optimizer_count": self.optimizer_count,
             },
             "user_name": (
@@ -130,7 +129,7 @@ class SolarEdgeWebLiveCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "optimizer_attributes": {
                 "model": self.optimizer_model,
                 "count": self.optimizer_count,
-                "inverter_serial": self.inverter_serial,
+                "inverters": [inv["serial"] for inv in self.inverters],
             },
         }
 
@@ -178,6 +177,26 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if stored:
             self.data = stored
             _LOGGER.debug("Loaded daily data from store")
+        await self._async_sync_pvoutput_uploaded_from_history()
+
+    async def _async_sync_pvoutput_uploaded_from_history(self) -> None:
+        """Mark days older than the backfill window as uploaded to avoid re-uploading on every restart."""
+        if not self.pvoutput_enabled:
+            return
+        history = self._store.get_history()
+        uploaded = self._store.get_pvoutput_uploaded()
+        cutoff = (dt_util.now().date() - timedelta(days=PVOUTPUT_MAX_BACKFILL_DAYS)).strftime("%Y-%m-%d")
+        to_mark = {
+            date: int(vals["energy_wh"])
+            for date, vals in history.items()
+            if vals.get("energy_wh") is not None
+            and date < cutoff
+            and uploaded.get(date) != int(vals["energy_wh"])
+        }
+        if to_mark:
+            _LOGGER.debug("PVOutput: marking %d old days as uploaded (outside backfill window)", len(to_mark))
+            for date, wh in to_mark.items():
+                await self._store.async_mark_pvoutput_uploaded(date, wh)
 
     async def async_backfill_history(self) -> None:
         """Fetch historical data from API if store is empty."""
@@ -292,10 +311,6 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except SolarEdgeWebException as err:
             raise UpdateFailed(f"SolarEdge daily update failed: {err}") from err
 
-        # Debug: check which dates the API actually returned for "today".
-        _LOGGER.debug("energy raw for %s: %s", today,
-                      [m.get("measurementTime") for m in (energy.get("chart") or {}).get("measurements", [])])
-
         current_year = dt_util.now().year
         years = yearly.get("energyByYears", [])
         energy_this_year = next(
@@ -303,6 +318,8 @@ class SolarEdgeWebDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         lifetime_energy = (lifetime.get("summary") or {}).get("production")
         energy_today = (energy.get("summary") or {}).get("production")
+
+        _LOGGER.debug("[daily] today=%s energy=%s year=%s lifetime=%s", today, energy_today, energy_this_year, lifetime_energy)
 
         data = {
             "energy_today": energy_today,

@@ -38,6 +38,22 @@ def _format_pvoutput_comment(dt: datetime | None = None) -> str:
         tz_label = f"UTC{sign}{hours}:{minutes:02d}"
     return f"Updated {local_dt:%H:%M} {tz_label}"[:30]
 
+def _mask_pii(path: str, data: Any) -> Any:
+    """Mask PII fields in API responses before logging."""
+    if not isinstance(data, dict):
+        return data
+    pii_fields = {
+        "firstName", "lastName", "email", "phone",
+        "homeAddress1", "homeAddress2", "zipCode",
+        "siteName", "address", "address2", "latitude", "longitude",
+        "accountGuid", "userId", "accountId",
+    }
+    return {
+        k: "***" if k in pii_fields else v
+        for k, v in data.items()
+    }
+
+
 class SolarEdgeWebClient:
     """SolarEdge Web API client."""
 
@@ -167,7 +183,9 @@ class SolarEdgeWebClient:
             if resp.status != 200:
                 body = await resp.text()
                 raise SolarEdgeWebException(f"HTTP {resp.status} for {path}: {body}")
-            return await resp.json(content_type=None)
+            data = await resp.json(content_type=None)
+            _LOGGER.debug("[API] GET %s params=%s -> %s", path, params, _mask_pii(path, data))
+            return data
 
     async def async_get_live_power(self, site_id: str) -> dict:
         """Get live AC power."""
